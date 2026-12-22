@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "software-development",
+  "name": "软件研发项目",
+  "description": "技术方案、实现、验证与发布交付",
+  "directories": [
+    "技术方案",
+    "ADR",
+    "开发",
+    "验证",
+    "发布记录",
+    "交付物",
+    "执行记录/evidence"
+  ],
+  "default_workflows": [
+    "software-development.delivery"
+  ],
+  "readme_template": "# {{title}}\n\n> 项目 ID：`{{id}}`｜类型：{{type}}（{{type_name}}）｜状态：{{status}}｜负责人：{{owner}}\n\n## 目标与范围\n\n（待补充）\n\n## 技术方案与决策\n\n- 技术方案：\n- ADR：\n\n## 交付检查\n\n- [ ] 实现完成\n- [ ] 验证/回归\n- [ ] 发布与回滚预案\n"
+}

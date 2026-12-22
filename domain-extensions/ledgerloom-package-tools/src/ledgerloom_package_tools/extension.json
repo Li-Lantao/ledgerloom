@@ -1,0 +1,186 @@
+{
+  "manifest_version": 1,
+  "id": "ledgerloom-package-tools",
+  "name": "LedgerLoom Package Tools",
+  "version": "1.0.0",
+  "runtime": "mcp",
+  "entrypoint": {
+    "transport": "stdio",
+    "command": [
+      "python3",
+      "-m",
+      "ledgerloom_package_tools.mcp_server"
+    ],
+    "timeout_seconds": 600,
+    "max_output_bytes": 33554432
+  },
+  "families": {
+    "package": {
+      "summary": "LedgerLoom Package 标准 zip 打包与机械安装",
+      "commands": [
+        {
+          "name": "package.pack",
+          "mcp_tool": "package_pack",
+          "risk": "write",
+          "summary": "package.pack",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "package.pack CLI 参数"
+              }
+            }
+          }
+        },
+        {
+          "name": "package.verify",
+          "mcp_tool": "package_verify",
+          "risk": "read",
+          "summary": "package.verify",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "package.verify CLI 参数"
+              }
+            }
+          }
+        },
+        {
+          "name": "package.inspect",
+          "mcp_tool": "package_inspect",
+          "risk": "read",
+          "summary": "package.inspect",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "package.inspect CLI 参数"
+              }
+            }
+          }
+        },
+        {
+          "name": "package.install",
+          "mcp_tool": "package_install",
+          "risk": "write",
+          "summary": "package.install",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "package.install CLI 参数"
+              }
+            }
+          }
+        },
+        {
+          "name": "package.upgrade",
+          "mcp_tool": "package_upgrade",
+          "risk": "write",
+          "summary": "package.upgrade",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "package.upgrade CLI 参数"
+              }
+            }
+          }
+        },
+        {
+          "name": "package.remove",
+          "mcp_tool": "package_remove",
+          "risk": "write",
+          "summary": "package.remove",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "package.remove CLI 参数"
+              }
+            }
+          }
+        },
+        {
+          "name": "package.list",
+          "mcp_tool": "package_list",
+          "risk": "read",
+          "summary": "package.list",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "package.list CLI 参数"
+              }
+            }
+          }
+        },
+        {
+          "name": "package.show",
+          "mcp_tool": "package_show",
+          "risk": "read",
+          "summary": "package.show",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "package.show CLI 参数"
+              }
+            }
+          }
+        },
+        {
+          "name": "package.migrate",
+          "mcp_tool": "package_migrate",
+          "risk": "write",
+          "summary": "扫描已安装 extensions-site/workflow-packs 并幂等登记到 packages registry",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "package.migrate 参数"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

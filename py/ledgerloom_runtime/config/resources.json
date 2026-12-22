@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "purpose": "并发/限流配置：资源容量 + 命令→需求向量。改这里不改代码。",
+  "resources": {
+    "worker": 4,
+    "page": 4,
+    "mysql-test": 1
+  },
+  "site_default": 4,
+  "free": [
+    "lint",
+    "run",
+    "pool",
+    "resources",
+    "catalog"
+  ],
+  "commands": {
+    "endpoint": {
+      "list": {
+        "class": "local",
+        "needs": {}
+      },
+      "resolve": {
+        "class": "local",
+        "needs": {}
+      }
+    },
+    "fn": {
+      "list": {
+        "class": "local",
+        "needs": {}
+      },
+      "show": {
+        "class": "local",
+        "needs": {}
+      },
+      "run": {
+        "class": "page.eval",
+        "needs": {
+          "page": 1
+        }
+      }
+    },
+    "http": {
+      "get": {
+        "class": "http.read",
+        "needs": {
+          "site:<url-host>": 1
+        }
+      },
+      "post": {
+        "class": "http.write",
+        "needs": {
+          "site:<url-host>": 1
+        }
+      }
+    },
+    "mysql-test": {
+      "*": {
+        "class": "mysql-test.read",
+        "needs": {
+          "mysql-test": 1
+        }
+      }
+    },
+    "page": {
+      "up": {
+        "class": "page.session",
+        "needs": {
+          "page": 1
+        }
+      },
+      "attach": {
+        "class": "page.session",
+        "needs": {
+          "page": 1
+        }
+      },
+      "down": {
+        "class": "page.session",
+        "needs": {
+          "page": 1
+        }
+      },
+      "open": {
+        "class": "page.open",
+        "needs": {
+          "page": 1
+        }
+      },
+      "eval": {
+        "class": "page.eval",
+        "needs": {
+          "page": 1
+        }
+      },
+      "read-table": {
+        "class": "page.eval",
+        "needs": {
+          "page": 1
+        }
+      },
+      "shot": {
+        "class": "page.eval",
+        "needs": {
+          "page": 1
+        }
+      },
+      "presets": {
+        "class": "local",
+        "needs": {}
+      },
+      "list": {
+        "class": "local",
+        "needs": {}
+      },
+      "status": {
+        "class": "local",
+        "needs": {}
+      },
+      "reap": {
+        "class": "local",
+        "needs": {}
+      },
+      "pin": {
+        "class": "local",
+        "needs": {}
+      },
+      "unpin": {
+        "class": "local",
+        "needs": {}
+      },
+      "cdp": {
+        "class": "page.cdp",
+        "needs": {
+          "page": 1
+        }
+      },
+      "query": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "fill": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "click": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "read-page": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "next-page": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "inspect": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "snapshot": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "upload": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "select": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "press": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "hover": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "wait-element": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "state": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "tabs": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "close-tab": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "handoff": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      },
+      "*": {
+        "class": "page.atomic",
+        "needs": {
+          "page": 1
+        }
+      }
+    }
+  },
+  "unknown": {
+    "class": "http.call",
+    "needs": {
+      "site:unknown": 1
+    }
+  },
+  "quota": {
+    "purpose": "单位时间配额：同 script×class 在 windowSec 内最多 calls 次，超出先排队后阻断；对调用方无感",
+    "default": {
+      "calls": 60,
+      "windowSec": 60
+    },
+    "byClass": {
+      "page.open": {
+        "calls": 20,
+        "windowSec": 60
+      },
+      "page.session": {
+        "calls": 30,
+        "windowSec": 60
+      },
+      "http.call": {
+        "calls": 60,
+        "windowSec": 60
+      },
+      "page.atomic": {
+        "calls": 30,
+        "windowSec": 60
+      }
+    }
+  }
+}

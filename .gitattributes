@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+*.go      text
+*.md      text
+*.json    text
+*.sh      text
+*.db      binary
+*.png     binary
+*.jpg     binary
+/dist/**  binary

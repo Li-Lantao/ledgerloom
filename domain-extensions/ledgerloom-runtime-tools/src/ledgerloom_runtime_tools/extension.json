@@ -1,0 +1,780 @@
+{
+  "manifest_version": 1,
+  "id": "ledgerloom-runtime-tools",
+  "name": "LedgerLoom Runtime/Governance Tools",
+  "version": "1.0.0",
+  "runtime": "mcp",
+  "entrypoint": {
+    "transport": "stdio",
+    "command": [
+      "python3",
+      "-m",
+      "ledgerloom_runtime_tools.mcp_server"
+    ],
+    "timeout_seconds": 300,
+    "max_output_bytes": 33554432
+  },
+  "families": {
+    "runtime": {
+      "summary": "Endpoint/FN/Lint/Pool/Calls/Resources 领域 MCP 工具",
+      "commands": [
+        {
+          "name": "endpoint.list",
+          "mcp_tool": "endpoint_list",
+          "risk": "execute",
+          "summary": "endpoint.list",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "file"
+            ],
+            "properties": {
+              "file": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--file",
+                "x-flag-value": true
+              },
+              "system": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--system",
+                "x-flag-value": true
+              },
+              "env": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--env",
+                "x-flag-value": true
+              },
+              "status": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--status",
+                "x-flag-value": true
+              }
+            }
+          }
+        },
+        {
+          "name": "endpoint.resolve",
+          "mcp_tool": "endpoint_resolve",
+          "risk": "execute",
+          "summary": "endpoint.resolve",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "file"
+            ],
+            "properties": {
+              "file": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--file",
+                "x-flag-value": true
+              },
+              "id": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--id",
+                "x-flag-value": true
+              },
+              "system": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--system",
+                "x-flag-value": true
+              },
+              "env": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--env",
+                "x-flag-value": true
+              },
+              "status": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--status",
+                "x-flag-value": true
+              }
+            }
+          }
+        },
+        {
+          "name": "fn.list",
+          "mcp_tool": "fn_list",
+          "risk": "execute",
+          "summary": "fn.list",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "system": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--system",
+                "x-flag-value": true
+              },
+              "page": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--page",
+                "x-flag-value": true
+              },
+              "mode": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--mode",
+                "x-flag-value": true
+              }
+            }
+          }
+        },
+        {
+          "name": "fn.matrix",
+          "mcp_tool": "fn_matrix",
+          "risk": "execute",
+          "summary": "fn.matrix",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {}
+          }
+        },
+        {
+          "name": "fn.run",
+          "mcp_tool": "fn_run",
+          "risk": "execute",
+          "summary": "fn.run",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "",
+                "x-positional": true
+              },
+              "param": {
+                "type": "array",
+                "description": "k=v，可重复",
+                "items": {
+                  "type": "string"
+                },
+                "x-flag": "--param",
+                "x-flag-value": false
+              },
+              "select": {
+                "type": "string",
+                "description": "逗号分隔字段",
+                "x-flag": "--select",
+                "x-flag-value": true
+              },
+              "limit": {
+                "type": "integer",
+                "description": "返回条数（0=不限制）",
+                "x-flag": "--limit",
+                "x-flag-value": true
+              },
+              "page_size": {
+                "type": "integer",
+                "description": "每页条数（0=用功能默认）",
+                "x-flag": "--page-size",
+                "x-flag-value": true
+              },
+              "pages": {
+                "type": "integer",
+                "description": "取前 N 页（默认 1）",
+                "x-flag": "--pages",
+                "x-flag-value": true
+              },
+              "all_pages": {
+                "type": "boolean",
+                "description": "取到没有下一页为止，受 --max-pages 限制",
+                "x-flag": "--all-pages",
+                "x-flag-value": false
+              },
+              "max_pages": {
+                "type": "integer",
+                "description": "自动翻页安全上限（默认 5）",
+                "x-flag": "--max-pages",
+                "x-flag-value": true
+              },
+              "format": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--format",
+                "x-flag-value": true
+              },
+              "with_meta": {
+                "type": "boolean",
+                "description": "",
+                "x-flag": "--with-meta",
+                "x-flag-value": false
+              },
+              "raw": {
+                "type": "boolean",
+                "description": "附带页面原始 table/response",
+                "x-flag": "--raw",
+                "x-flag-value": false
+              },
+              "attach": {
+                "type": "string",
+                "description": "附着已有 page 会话名（保留页面状态）",
+                "x-flag": "--attach",
+                "x-flag-value": true
+              },
+              "endpoint": {
+                "type": "string",
+                "description": "需求端点 id",
+                "x-flag": "--endpoint",
+                "x-flag-value": true
+              },
+              "endpoint_file": {
+                "type": "string",
+                "description": "需求 endpoints.json",
+                "x-flag": "--endpoint-file",
+                "x-flag-value": true
+              },
+              "base_url": {
+                "type": "string",
+                "description": "直接覆盖页面 base URL",
+                "x-flag": "--base-url",
+                "x-flag-value": true
+              },
+              "env": {
+                "type": "string",
+                "description": "站点环境 profile 名（默认 prod）",
+                "x-flag": "--env",
+                "x-flag-value": true
+              },
+              "snapshot_dir": {
+                "type": "string",
+                "description": "每页保存 screenshot/dom 的目录",
+                "x-flag": "--snapshot-dir",
+                "x-flag-value": true
+              }
+            }
+          }
+        },
+        {
+          "name": "fn.show",
+          "mcp_tool": "fn_show",
+          "risk": "execute",
+          "summary": "fn.show",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "",
+                "x-positional": true
+              }
+            }
+          }
+        },
+        {
+          "name": "lint.configs",
+          "mcp_tool": "lint_configs",
+          "risk": "execute",
+          "summary": "lint.configs",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "root"
+            ],
+            "properties": {
+              "root": {
+                "type": "string",
+                "description": "扫描根目录（如 ~/LedgerLoom/projects）",
+                "x-flag": "--root",
+                "x-flag-value": true
+              },
+              "include_archive": {
+                "type": "boolean",
+                "description": "",
+                "x-flag": "--include-archive",
+                "x-flag-value": false
+              }
+            }
+          }
+        },
+        {
+          "name": "lint.scripts",
+          "mcp_tool": "lint_scripts",
+          "risk": "execute",
+          "summary": "lint.scripts",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "root"
+            ],
+            "properties": {
+              "root": {
+                "type": "string",
+                "description": "扫描根目录（如 ~/LedgerLoom/projects）",
+                "x-flag": "--root",
+                "x-flag-value": true
+              },
+              "max_waits": {
+                "type": "integer",
+                "description": "单文件允许的 wait_for_timeout 数（默认 0）",
+                "x-flag": "--max-waits",
+                "x-flag-value": true
+              },
+              "only": {
+                "type": "string",
+                "description": "只扫匹配的文件名，如 page_*.py",
+                "x-flag": "--only",
+                "x-flag-value": true
+              },
+              "include_archive": {
+                "type": "boolean",
+                "description": "连 执行记录/archive 下的历史脚本一起扫（默认跳过）",
+                "x-flag": "--include-archive",
+                "x-flag-value": false
+              }
+            }
+          }
+        },
+        {
+          "name": "pool.run",
+          "mcp_tool": "pool_run",
+          "risk": "execute",
+          "summary": "pool.run",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "argv"
+            ],
+            "properties": {
+              "timeout": {
+                "type": "number",
+                "description": "",
+                "x-flag": "--timeout",
+                "x-flag-value": true
+              },
+              "argv": {
+                "type": "string",
+                "description": "如: http get --url https://example.com",
+                "x-positional": true
+              }
+            }
+          }
+        },
+        {
+          "name": "pool.serve",
+          "mcp_tool": "pool_serve",
+          "risk": "execute",
+          "summary": "pool.serve",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "detach": {
+                "type": "boolean",
+                "description": "后台启动（日志在 ~/.cache/ledgerloom/pool/serve.log）",
+                "x-flag": "--detach",
+                "x-flag-value": false
+              }
+            }
+          }
+        },
+        {
+          "name": "pool.status",
+          "mcp_tool": "pool_status",
+          "risk": "execute",
+          "summary": "pool.status",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {}
+          }
+        },
+        {
+          "name": "pool.stop",
+          "mcp_tool": "pool_stop",
+          "risk": "execute",
+          "summary": "pool.stop",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {}
+          }
+        },
+        {
+          "name": "calls",
+          "mcp_tool": "calls",
+          "risk": "read",
+          "summary": "calls",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "run": {
+                "type": "string",
+                "description": "按 runId 过滤（var/runs 目录名）",
+                "x-flag": "--run",
+                "x-flag-value": true
+              },
+              "day": {
+                "type": "string",
+                "description": "按天过滤（YYYY-MM-DD，仅全局缓存）",
+                "x-flag": "--day",
+                "x-flag-value": true
+              },
+              "cls": {
+                "type": "string",
+                "description": "按调用类别过滤，如 http.read",
+                "x-flag": "--class",
+                "x-flag-value": true
+              },
+              "state": {
+                "type": "string",
+                "description": "按状态过滤：completed/failed/blocked",
+                "x-flag": "--state",
+                "x-flag-value": true
+              },
+              "slow": {
+                "type": "integer",
+                "description": "只看慢于 N ms 的调用",
+                "x-flag": "--slow",
+                "x-flag-value": true
+              },
+              "limit": {
+                "type": "integer",
+                "description": "",
+                "x-flag": "--limit",
+                "x-flag-value": true
+              },
+              "summary": {
+                "type": "boolean",
+                "description": "汇总（默认按 command，含 p50/p95）",
+                "x-flag": "--summary",
+                "x-flag-value": false
+              },
+              "by": {
+                "type": "string",
+                "description": "--summary 的聚合维度",
+                "x-flag": "--by",
+                "x-flag-value": true
+              },
+              "rebuild": {
+                "type": "boolean",
+                "description": "从 JSONL 重建 SQLite 索引",
+                "x-flag": "--rebuild",
+                "x-flag-value": false
+              },
+              "prune": {
+                "type": "integer",
+                "description": "清理 N 天前的索引",
+                "x-flag": "--prune",
+                "x-flag-value": true
+              },
+              "rate": {
+                "type": "boolean",
+                "description": "按 class 统计每分钟调用数与峰值",
+                "x-flag": "--rate",
+                "x-flag-value": false
+              },
+              "out": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--out",
+                "x-flag-value": true
+              }
+            }
+          }
+        },
+        {
+          "name": "resources",
+          "mcp_tool": "resources",
+          "risk": "read",
+          "summary": "resources",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "command": {
+                "type": "string",
+                "description": "解析某条命令的需求向量，如: --command http get --url https://example.com",
+                "x-flag": "--command",
+                "x-flag-value": true
+              },
+              "out": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--out",
+                "x-flag-value": true
+              }
+            }
+          }
+        },
+        {
+          "name": "run",
+          "mcp_tool": "run",
+          "risk": "execute",
+          "summary": "run",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "script",
+              "extra"
+            ],
+            "properties": {
+              "script": {
+                "type": "string",
+                "description": "脚本路径（通常 <需求>/测试物料/tools/x.py）",
+                "x-positional": true
+              },
+              "extra": {
+                "type": "string",
+                "description": "透传给脚本的参数（放在脚本路径之后）",
+                "x-positional": true
+              },
+              "evidence_dir": {
+                "type": "string",
+                "description": "证据目录（默认按需求目录推断）",
+                "x-flag": "--evidence-dir",
+                "x-flag-value": true
+              },
+              "timeout": {
+                "type": "integer",
+                "description": "超时秒数（默认 900）",
+                "x-flag": "--timeout",
+                "x-flag-value": true
+              },
+              "cwd": {
+                "type": "string",
+                "description": "工作目录（默认脚本所在目录）",
+                "x-flag": "--cwd",
+                "x-flag-value": true
+              },
+              "out": {
+                "type": "string",
+                "description": "把结果信封另存为 JSON",
+                "x-flag": "--out",
+                "x-flag-value": true
+              }
+            }
+          }
+        },
+        {
+          "name": "help",
+          "mcp_tool": "help",
+          "risk": "execute",
+          "summary": "help",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "topic_path": {
+                "type": "array",
+                "description": "主题；多段用空格，如 page query",
+                "items": {
+                  "type": "string"
+                },
+                "x-positional": true
+              },
+              "search": {
+                "type": "string",
+                "description": "按关键词在说明里搜",
+                "x-flag": "--search",
+                "x-flag-value": true
+              },
+              "plain": {
+                "type": "boolean",
+                "description": "直接打印正文（默认）",
+                "x-flag": "--plain",
+                "x-flag-value": false
+              },
+              "out": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--out",
+                "x-flag-value": true
+              }
+            }
+          }
+        },
+        {
+          "name": "external.add",
+          "mcp_tool": "external_add",
+          "risk": "execute",
+          "summary": "external.add",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "kind",
+              "id",
+              "source"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "description": "",
+                "x-positional": true
+              },
+              "id": {
+                "type": "string",
+                "description": "外部接入 ID，如 community.metrics；不是 Extension ID",
+                "x-positional": true
+              },
+              "name": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--name",
+                "x-flag-value": true
+              },
+              "description": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--description",
+                "x-flag-value": true
+              },
+              "source": {
+                "type": "string",
+                "description": "外部来源 ref，如 npm:@scope/server@1.2.3 / git:https://... / local",
+                "x-flag": "--source",
+                "x-flag-value": true
+              },
+              "source_version": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--source-version",
+                "x-flag-value": true
+              },
+              "registry": {
+                "type": "string",
+                "description": "外部来源类型，如 npm/pypi/git/local",
+                "x-flag": "--registry",
+                "x-flag-value": true
+              },
+              "url": {
+                "type": "string",
+                "description": "来源 URL（可选）",
+                "x-flag": "--url",
+                "x-flag-value": true
+              },
+              "command_json": {
+                "type": "string",
+                "description": "MCP stdio argv JSON 数组，推荐用法",
+                "x-flag": "--command-json",
+                "x-flag-value": true
+              },
+              "command": {
+                "type": "array",
+                "description": "MCP argv 单个元素，可重复；含 - 开头的参数建议用 --command-json",
+                "items": {
+                  "type": "string"
+                },
+                "x-flag": "--command",
+                "x-flag-value": false
+              },
+              "cwd": {
+                "type": "string",
+                "description": "MCP server 工作目录（仅登记）",
+                "x-flag": "--cwd",
+                "x-flag-value": true
+              },
+              "env": {
+                "type": "array",
+                "description": "MCP env KEY=VALUE（仅登记；敏感值建议写 ${VAR} 引用）",
+                "items": {
+                  "type": "string"
+                },
+                "x-flag": "--env",
+                "x-flag-value": false
+              },
+              "path": {
+                "type": "string",
+                "description": "Skill 目录或 SKILL.md 路径（支持单 Skill 或 skills/*/SKILL.md 包）",
+                "x-flag": "--path",
+                "x-flag-value": true
+              },
+              "force": {
+                "type": "boolean",
+                "description": "更新同 id 的已登记入口",
+                "x-flag": "--force",
+                "x-flag-value": false
+              }
+            }
+          }
+        },
+        {
+          "name": "external.list",
+          "mcp_tool": "external_list",
+          "risk": "execute",
+          "summary": "external.list",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "description": "",
+                "x-flag": "--kind",
+                "x-flag-value": true
+              }
+            }
+          }
+        },
+        {
+          "name": "external.remove",
+          "mcp_tool": "external_remove",
+          "risk": "execute",
+          "summary": "external.remove",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "",
+                "x-positional": true
+              }
+            }
+          }
+        },
+        {
+          "name": "external.show",
+          "mcp_tool": "external_show",
+          "risk": "execute",
+          "summary": "external.show",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "",
+                "x-positional": true
+              }
+            }
+          }
+        },
+        {
+          "name": "external.validate",
+          "mcp_tool": "external_validate",
+          "risk": "execute",
+          "summary": "external.validate",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {}
+          }
+        }
+      ],
+      "resource_rules": {}
+    }
+  }
+}

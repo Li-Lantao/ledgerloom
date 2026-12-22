@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "product-design",
+  "name": "产品设计项目",
+  "description": "产品调研、需求定义、原型与设计评审交付",
+  "directories": [
+    "调研",
+    "需求文档",
+    "原型",
+    "设计评审",
+    "交付物",
+    "执行记录/evidence"
+  ],
+  "default_workflows": [
+    "product-design.discovery",
+    "product-design.design-review"
+  ],
+  "readme_template": "# {{title}}\n\n> 项目 ID：`{{id}}`｜类型：{{type}}（{{type_name}}）｜状态：{{status}}｜负责人：{{owner}}\n\n## 背景与用户问题\n\n（待补充）\n\n## 关键交付物\n\n- [ ] 用户调研/需求定义\n- [ ] 方案/原型\n- [ ] 设计评审与交接\n\n## 证据与决策记录\n\n- \n"
+}

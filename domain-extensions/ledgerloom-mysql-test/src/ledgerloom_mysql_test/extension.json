@@ -1,0 +1,66 @@
+{
+  "manifest_version": 1,
+  "id": "ledgerloom-mysql-test",
+  "name": "ledgerloom-mysql-test domain tools",
+  "version": "1.0.0",
+  "runtime": "mcp",
+  "entrypoint": {
+    "transport": "stdio",
+    "command": [
+      "python3",
+      "-m",
+      "ledgerloom_mysql_test.mcp_server"
+    ],
+    "timeout_seconds": 300,
+    "max_output_bytes": 33554432
+  },
+  "families": {
+    "mysql-test": {
+      "summary": "ledgerloom-mysql-test MCP domain tools",
+      "commands": [
+        {
+          "name": "mysql-test.sql",
+          "mcp_tool": "mysql_test_sql",
+          "risk": "read",
+          "summary": "只读 SELECT（只读事务/行数上限）",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "host",
+              "user",
+              "db",
+              "sql"
+            ],
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "port": {
+                "type": "number"
+              },
+              "user": {
+                "type": "string"
+              },
+              "db": {
+                "type": "string"
+              },
+              "password_file": {
+                "type": "string"
+              },
+              "sql": {
+                "type": "string"
+              },
+              "max_rows": {
+                "type": "number"
+              },
+              "allow_partial": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      ],
+      "resource_rules": {}
+    }
+  }
+}

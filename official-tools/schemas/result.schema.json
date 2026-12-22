@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledgerloom.local/schemas/result.schema.json",
+  "title": "LedgerLoom result.json（脚本可选写）",
+  "type": "object",
+  "required": ["schema_version", "status"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "status": { "enum": ["success", "failed", "partial"] },
+    "summary": { "type": "string" },
+    "metrics": { "type": "object" },
+    "artifacts": { "type": "array", "items": { "type": "string" } },
+    "notes": { "type": "string" }
+  }
+}

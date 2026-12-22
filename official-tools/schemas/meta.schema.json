@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledgerloom.local/schemas/meta.schema.json",
+  "title": "LedgerLoom project meta.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "batch",
+    "status"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[a-z0-9][a-z0-9-]*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Project Type Profile ID（外部 project-types 配置）"
+    },
+    "workflow_bindings": {
+      "type": "array",
+      "description": "Project 引用的工作流；仅引用，不内嵌流程内容",
+      "items": {
+        "type": "object",
+        "required": [
+          "workflow"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "workflow": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(?:\\.[a-z0-9-]+)+$"
+          },
+          "role": {
+            "enum": [
+              "primary",
+              "secondary",
+              "supporting"
+            ]
+          }
+        }
+      }
+    },
+    "batch": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "active",
+        "paused",
+        "done",
+        "archived"
+      ]
+    },
+    "owner": {
+      "type": "string"
+    },
+    "domain": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "priority": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "impact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "apps": {
+          "$ref": "#/$defs/strArray"
+        },
+        "pages": {
+          "$ref": "#/$defs/strArray"
+        },
+        "apis": {
+          "$ref": "#/$defs/strArray"
+        },
+        "tables": {
+          "$ref": "#/$defs/strArray"
+        },
+        "topics": {
+          "$ref": "#/$defs/strArray"
+        }
+      },
+      "patternProperties": {
+        "^[a-z][a-z0-9_-]*$": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/strArray"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    "docs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "kind"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "prd",
+              "sheet",
+              "contract",
+              "design",
+              "diagram",
+              "screenshot",
+              "ticket",
+              "other"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "local": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "exported_at": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "entrypoints": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-z][a-z0-9_-]*$": {
+          "type": "object",
+          "required": [
+            "cmd"
+          ],
+          "additionalProperties": true,
+          "properties": {
+            "cmd": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "dod": {
+          "type": "string"
+        },
+        "open_questions": {
+          "$ref": "#/$defs/strArray"
+        },
+        "risks": {
+          "$ref": "#/$defs/strArray"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "extra": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "strArray": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

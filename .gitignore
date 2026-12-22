@@ -1,0 +1,17 @@
+# 构建产物
+/lg
+/ledgerloom
+/official-tools-mcp
+/dist/
+
+# 本地数据库（派生索引，可重建）
+*.db
+*.db-wal
+*.db-shm
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store

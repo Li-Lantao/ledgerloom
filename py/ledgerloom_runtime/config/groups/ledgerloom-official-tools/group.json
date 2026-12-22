@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "category": "spec",
+  "id": "ledgerloom-official-tools",
+  "name": "LedgerLoomKit 核心组",
+  "description": "与具体企业平台无关的通用执行与治理能力：HTTP、页面/功能契约、受管运行、证据、调用索引、资源与注册表发现。",
+  "owner": "ledgerloom_runtime",
+  "version": "1.0.0",
+  "spec_version": "1",
+  "builtin": true,
+  "preset": true,
+  "tags": {
+    "domain": "core",
+    "stability": "stable"
+  },
+  "families": [
+    "catalog",
+    "calls",
+    "doc",
+    "endpoint",
+    "fn",
+    "help",
+    "http",
+    "lint",
+    "page",
+    "pool",
+    "resources",
+    "run"
+  ]
+}

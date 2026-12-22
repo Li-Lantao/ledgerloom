@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "qa-test",
+  "name": "QA 测试项目",
+  "description": "测试需求/提测项目：验证需求、用例、取证与测试报告交付",
+  "directories": [
+    "测试用例",
+    "测试物料",
+    "执行记录/results",
+    "执行记录/evidence",
+    "知识沉淀",
+    "测试报告",
+    "测试报告邮件"
+  ],
+  "default_workflows": [
+    "qa.test-delivery-lifecycle"
+  ],
+  "readme_template": "# {{title}}\n\n> 项目 ID：`{{id}}`｜类型：{{type}}（{{type_name}}）｜批次：{{batch}}｜状态：{{status}}｜负责人：{{owner}}\n> 由 `lg project add` 按外部 Project Profile `{{type}}` 生成；请补充概要、PRD 链接与测试进展。\n\n## 需求概要\n\n（待补充）\n\n## 关键链接\n\n- PRD：\n- JoySpace：\n\n## 测试进展\n\n- [ ] 用例设计\n- [ ] 执行留档\n- [ ] 测试报告\n"
+}

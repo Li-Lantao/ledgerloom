@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "generic",
+  "name": "通用项目",
+  "description": "不绑定任何领域流程的通用工作项目",
+  "directories": [
+    "docs",
+    "执行记录",
+    "交付物"
+  ],
+  "default_workflows": [],
+  "readme_template": "# {{title}}\n\n> 项目 ID：`{{id}}`｜类型：{{type}}（{{type_name}}）｜状态：{{status}}｜负责人：{{owner}}\n\n## 目标与范围\n\n（待补充）\n\n## 关键资料\n\n-\n\n## 进展与交付\n\n- [ ] 计划\n- [ ] 执行与记录\n- [ ] 验收/收口\n"
+}

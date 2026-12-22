@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "ledgerloom-package-tools"
+version = "1.0.0"
+description = "LedgerLoom Package pack/verify/inspect/install/upgrade/remove MCP extension"
+license = "LicenseRef-MITNC-1.0"
+requires-python = ">=3.10"
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = true
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.setuptools.package-data]
+ledgerloom_package_tools = ["extension.json"]

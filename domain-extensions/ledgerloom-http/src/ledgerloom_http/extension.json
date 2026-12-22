@@ -1,0 +1,169 @@
+{
+  "manifest_version": 1,
+  "id": "ledgerloom-http",
+  "name": "LedgerLoom HTTP 领域工具",
+  "version": "1.0.0",
+  "runtime": "mcp",
+  "entrypoint": {
+    "transport": "stdio",
+    "command": [
+      "python3",
+      "-m",
+      "ledgerloom_http.mcp_server"
+    ],
+    "timeout_seconds": 180,
+    "max_output_bytes": 16777216
+  },
+  "families": {
+    "http": {
+      "summary": "通用 HTTP 领域工具（GET/POST/download）",
+      "commands": [
+        {
+          "name": "http.get",
+          "mcp_tool": "http_get",
+          "risk": "read",
+          "summary": "HTTP GET",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "请求 URL"
+              },
+              "header": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "k: v，可重复"
+              },
+              "timeout": {
+                "type": "number"
+              },
+              "site": {
+                "type": "string"
+              },
+              "no_auth": {
+                "type": "boolean"
+              },
+              "save": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "out": {
+                "type": "string"
+              },
+              "evidence_dir": {
+                "type": "string"
+              },
+              "allow_partial": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "name": "http.post",
+          "mcp_tool": "http_post",
+          "risk": "write",
+          "summary": "HTTP POST（默认 dry-run，yes=true 确认发送）",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "请求 URL"
+              },
+              "header": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "k: v，可重复"
+              },
+              "timeout": {
+                "type": "number"
+              },
+              "site": {
+                "type": "string"
+              },
+              "no_auth": {
+                "type": "boolean"
+              },
+              "save": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "out": {
+                "type": "string"
+              },
+              "evidence_dir": {
+                "type": "string"
+              },
+              "allow_partial": {
+                "type": "boolean"
+              },
+              "data": {
+                "type": "string"
+              },
+              "json_body": {
+                "type": "string"
+              },
+              "json_file": {
+                "type": "string"
+              },
+              "yes": {
+                "type": "boolean"
+              },
+              "out_path": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "http.download",
+          "mcp_tool": "http_download",
+          "risk": "read",
+          "summary": "下载二进制/文件",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "请求 URL"
+              },
+              "header": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "k: v，可重复"
+              },
+              "timeout": {
+                "type": "number"
+              },
+              "out_path": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "resource_rules": {}
+    }
+  }
+}

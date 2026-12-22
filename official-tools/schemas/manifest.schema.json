@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledgerloom.local/schemas/manifest.schema.json",
+  "title": "LedgerLoom run manifest.json（由 lg 唯一写）",
+  "type": "object",
+  "required": ["schema_version", "run_id", "req_id", "task", "status", "started_at", "exit_code"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "run_id": { "type": "string" },
+    "req_id": { "type": "string" },
+    "task": { "type": "string" },
+    "status": { "enum": ["success", "failed", "partial", "running", "abandoned"] },
+    "started_at": { "type": "string" },
+    "ended_at": { "type": "string" },
+    "duration_s": { "type": "number" },
+    "exit_code": { "type": "integer" },
+    "command": { "type": "string" },
+    "cwd": { "type": "string" },
+    "git_commit": { "type": "string" },
+    "host": { "type": "string" },
+    "stdout": { "type": "string" },
+    "stderr": { "type": "string" },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path"],
+        "additionalProperties": true,
+        "properties": {
+          "path": { "type": "string" },
+          "bytes": { "type": "integer" },
+          "sha256": { "type": "string" }
+        }
+      }
+    },
+    "summary": { "type": "string" },
+    "result": { "type": "object" },
+    "workflow": {
+      "type": "object",
+      "required": ["id", "version"],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "type": "string" },
+        "namespace": { "type": "string" },
+        "version": { "type": "string" },
+        "scope": { "type": "string" },
+        "digest": { "type": "string" },
+        "bundle_digest": { "type": "string" },
+        "asset_digests": { "type": "object", "additionalProperties": { "type": "string" } },
+        "labels": { "type": "array", "items": { "type": "string" } },
+        "prompt_sha256": { "type": "string" },
+        "bindings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "kind": { "type": "string" },
+              "ref": { "type": "string" },
+              "operation": { "type": "string" },
+              "version": { "type": "string" },
+              "resolved": { "type": "string" },
+              "risk": { "type": "string" }
+            }
+          }
+        },
+        "inputs": { "type": "object" },
+        "takeover": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "deviations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["reason"],
+            "properties": {
+              "step": { "type": "string" },
+              "reason": { "type": "string" },
+              "actual_command": { "type": "string" },
+              "evidence": { "type": "string" },
+              "operator": { "type": "string" },
+              "timestamp": { "type": "string" }
+            }
+          }
+        },
+        "calls_ref": { "type": "string" },
+        "trace_id": { "type": "string" },
+        "span_id": { "type": "string" }
+      }
+    }
+  }
+}

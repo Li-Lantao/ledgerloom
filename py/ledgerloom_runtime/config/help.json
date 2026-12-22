@@ -1,0 +1,81 @@
+{
+ "purpose": "ledgerloom_runtime help 的主题路由表：主题 → 工具说明文件（+ 章节锚点、工作流指引）。内容不在此复制，运行时读文件。",
+ "docs_dir": "docs",
+ "topics": {
+  "page": {
+   "file": "docs/page.md",
+   "see": [
+    "规范/脚本分层规范.md §8 页面脚本与可接管"
+   ]
+  },
+  "page.query": {
+   "file": "docs/page.md",
+   "section": "查询"
+  },
+  "http": {
+   "file": "docs/http.md"
+  },
+  "doc": {
+   "file": "docs/doc.md",
+   "see": [
+    "规范/测试报告邮件规范.md"
+   ]
+  },
+  "run": {
+   "file": "docs/run.md",
+   "see": [
+    "规范/脚本分层规范.md §6 受管执行"
+   ]
+  },
+  "limits": {
+   "file": "docs/limits.md"
+  },
+  "calls": {
+   "file": "docs/calls.md"
+  },
+  "resources": {
+   "file": "docs/resources.md"
+  },
+  "lint": {
+   "file": "docs/lint.md"
+  },
+  "pool": {
+   "file": "docs/pool.md"
+  },
+  "architecture": {
+   "file": "docs/architecture.md"
+  },
+  "dev": {
+   "file": "docs/dev.md"
+  },
+  "install": {
+   "file": "docs/install.md"
+  },
+  "endpoint": {
+   "file": "docs/endpoint.md",
+   "see": [
+    "规范/测试工作流-总纲.md"
+   ]
+  },
+  "catalog": {
+   "file": "docs/catalog.md",
+   "title": "注册表：类别 / 组 / 命令 / 标签 / skill-only 声明"
+  },
+  "category-spec": {
+   "file": "docs/category-spec.md",
+   "title": "类别规范（spec）：原生组 manifest、插件协议与接入文档"
+  },
+  "skill-only": {
+   "file": "docs/skill-only.md",
+   "title": "类别规范（skill-only）：CRM 风格声明式接入，不执行"
+  },
+  "terminology": {
+   "file": "docs/terminology.md",
+   "title": "术语基线：根类别 / 归属组 / 命令族 / 子命令 / 叶子命令"
+  },
+  "mysql-test": {
+   "file": "docs/mysql-test.md",
+   "title": "MySQL 测试库只读直连（需授权与受保护凭据）"
+  }
+ }
+}

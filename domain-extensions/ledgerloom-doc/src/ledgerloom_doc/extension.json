@@ -1,0 +1,122 @@
+{
+  "manifest_version": 1,
+  "id": "ledgerloom-doc",
+  "name": "ledgerloom-doc domain tools",
+  "version": "1.0.0",
+  "runtime": "mcp",
+  "entrypoint": {
+    "transport": "stdio",
+    "command": [
+      "python3",
+      "-m",
+      "ledgerloom_doc.mcp_server"
+    ],
+    "timeout_seconds": 300,
+    "max_output_bytes": 33554432
+  },
+  "families": {
+    "doc": {
+      "summary": "ledgerloom-doc MCP domain tools",
+      "commands": [
+        {
+          "name": "doc.mail",
+          "mcp_tool": "doc_mail",
+          "risk": "read",
+          "summary": "spec JSON → 邮件 HTML",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "spec",
+              "out_path"
+            ],
+            "properties": {
+              "spec": {
+                "type": "string"
+              },
+              "out_path": {
+                "type": "string"
+              },
+              "out": {
+                "type": "string"
+              },
+              "embed_images": {
+                "type": "boolean"
+              },
+              "body_only": {
+                "type": "boolean"
+              },
+              "allow_inconsistent": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "name": "doc.eml",
+          "mcp_tool": "doc_eml",
+          "risk": "read",
+          "summary": "spec JSON → .eml / 正文 HTML",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "out_path"
+            ],
+            "properties": {
+              "spec": {
+                "type": "string"
+              },
+              "out_path": {
+                "type": "string"
+              },
+              "out": {
+                "type": "string"
+              },
+              "html": {
+                "type": "boolean"
+              },
+              "from_eml": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "doc.xmind",
+          "mcp_tool": "doc_xmind",
+          "risk": "read",
+          "summary": "CSV → XMind 8",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "csv"
+            ],
+            "properties": {
+              "csv": {
+                "type": "string"
+              },
+              "out_path": {
+                "type": "string"
+              },
+              "out": {
+                "type": "string"
+              },
+              "root_title": {
+                "type": "string"
+              },
+              "center": {
+                "type": "string"
+              },
+              "check": {
+                "type": "boolean"
+              },
+              "verify": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "resource_rules": {}
+    }
+  }
+}

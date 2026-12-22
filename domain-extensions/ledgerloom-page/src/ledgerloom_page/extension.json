@@ -1,0 +1,1229 @@
+{
+  "manifest_version": 1,
+  "id": "ledgerloom-page",
+  "name": "LedgerLoom Page 领域工具",
+  "version": "1.0.0",
+  "runtime": "mcp",
+  "entrypoint": {
+    "transport": "stdio",
+    "command": [
+      "python3",
+      "-m",
+      "ledgerloom_page.mcp_server"
+    ],
+    "timeout_seconds": 300,
+    "max_output_bytes": 33554432
+  },
+  "families": {
+    "page": {
+      "summary": "浏览器页面会话/交互/取证 MCP 工具",
+      "commands": [
+        {
+          "name": "page.attach",
+          "mcp_tool": "page_attach",
+          "risk": "read",
+          "summary": "page attach",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "python": {
+                "type": "boolean",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.cdp",
+          "mcp_tool": "page_cdp",
+          "risk": "execute",
+          "summary": "page cdp",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": ""
+              },
+              "js": {
+                "type": "string",
+                "description": ""
+              },
+              "js_file": {
+                "type": "string",
+                "description": ""
+              },
+              "shot": {
+                "type": "string",
+                "description": ""
+              },
+              "wait": {
+                "type": "integer",
+                "description": ""
+              },
+              "settle": {
+                "type": "integer",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.click",
+          "mcp_tool": "page_click",
+          "risk": "execute",
+          "summary": "page click",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": "tab 索引（默认最后一个）"
+              },
+              "tab_url": {
+                "type": "string",
+                "description": "按 URL 子串选 tab（跨进程更稳）"
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "selector": {
+                "type": "string",
+                "description": "CSS 选择器"
+              },
+              "text": {
+                "type": "string",
+                "description": "可见文本（精确匹配）"
+              },
+              "wait_response": {
+                "type": "string",
+                "description": "等 URL 含该子串的响应"
+              },
+              "timeout": {
+                "type": "integer",
+                "description": ""
+              },
+              "out": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.close-tab",
+          "mcp_tool": "page_close_tab",
+          "risk": "execute",
+          "summary": "page close-tab",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": "要关的 tab 索引（默认最后一个）"
+              }
+            }
+          }
+        },
+        {
+          "name": "page.down",
+          "mcp_tool": "page_down",
+          "risk": "execute",
+          "summary": "page down",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.eval",
+          "mcp_tool": "page_eval",
+          "risk": "execute",
+          "summary": "page eval",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page",
+              "js"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": "tab 索引（默认最后一个）"
+              },
+              "tab_url": {
+                "type": "string",
+                "description": "按 URL 子串选 tab（跨进程更稳）"
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "js": {
+                "type": "string",
+                "description": ""
+              },
+              "frame": {
+                "type": "boolean",
+                "description": "在页面 profile 指定的 iframe 内执行"
+              }
+            }
+          }
+        },
+        {
+          "name": "page.fill",
+          "mcp_tool": "page_fill",
+          "risk": "execute",
+          "summary": "page fill",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": "tab 索引（默认最后一个）"
+              },
+              "tab_url": {
+                "type": "string",
+                "description": "按 URL 子串选 tab（跨进程更稳）"
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "field": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "字段 k=v，可重复"
+              },
+              "selector": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "覆盖选择器 k=css，可重复"
+              },
+              "wait_response": {
+                "type": "string",
+                "description": ""
+              },
+              "out": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.handoff",
+          "mcp_tool": "page_handoff",
+          "risk": "read",
+          "summary": "page handoff",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.hover",
+          "mcp_tool": "page_hover",
+          "risk": "read",
+          "summary": "page hover",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": ""
+              },
+              "tab_url": {
+                "type": "string",
+                "description": ""
+              },
+              "selector": {
+                "type": "string",
+                "description": ""
+              },
+              "text": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.inspect",
+          "mcp_tool": "page_inspect",
+          "risk": "read",
+          "summary": "page inspect",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": ""
+              },
+              "tab_url": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.list",
+          "mcp_tool": "page_list",
+          "risk": "read",
+          "summary": "page list",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {}
+          }
+        },
+        {
+          "name": "page.next-page",
+          "mcp_tool": "page_next_page",
+          "risk": "read",
+          "summary": "page next-page",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": ""
+              },
+              "tab_url": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.open",
+          "mcp_tool": "page_open",
+          "risk": "execute",
+          "summary": "page open",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": "page profile 系统；给 --url 时可省略"
+              },
+              "page": {
+                "type": "string",
+                "description": "page profile 页面；给 --url 时可省略"
+              },
+              "url": {
+                "type": "string",
+                "description": "直接打开该 URL（不依赖 profile）"
+              },
+              "endpoint": {
+                "type": "string",
+                "description": "需求端点 id"
+              },
+              "endpoint_file": {
+                "type": "string",
+                "description": "需求 endpoints.json"
+              },
+              "base_url": {
+                "type": "string",
+                "description": "直接覆盖页面 base URL"
+              },
+              "tab": {
+                "type": "integer",
+                "description": "tab 索引（默认最后一个）"
+              },
+              "tab_url": {
+                "type": "string",
+                "description": "按 URL 子串选 tab（跨进程更稳）"
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "param": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "页面模板参数 k=v，可重复"
+              },
+              "preset": {
+                "type": "string",
+                "description": "用 profile 里的预置组合（可被 --param 覆盖）"
+              },
+              "new_tab": {
+                "type": "boolean",
+                "description": "新开 tab 再打开（保留原页面）"
+              }
+            }
+          }
+        },
+        {
+          "name": "page.pin",
+          "mcp_tool": "page_pin",
+          "risk": "execute",
+          "summary": "page pin",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "ttl": {
+                "type": "integer",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.presets",
+          "mcp_tool": "page_presets",
+          "risk": "read",
+          "summary": "page presets",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "system",
+              "page"
+            ],
+            "properties": {
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.press",
+          "mcp_tool": "page_press",
+          "risk": "execute",
+          "summary": "page press",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page",
+              "keys"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": ""
+              },
+              "tab_url": {
+                "type": "string",
+                "description": ""
+              },
+              "keys": {
+                "type": "string",
+                "description": ""
+              },
+              "selector": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.query",
+          "mcp_tool": "page_query",
+          "risk": "execute",
+          "summary": "page query",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": "tab 索引（默认最后一个）"
+              },
+              "tab_url": {
+                "type": "string",
+                "description": "按 URL 子串选 tab（跨进程更稳）"
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "filter": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "筛选 k=v，可重复"
+              },
+              "wait_response": {
+                "type": "string",
+                "description": "等 URL 含该子串的响应（默认用 profile 的 api 字段）"
+              },
+              "timeout": {
+                "type": "integer",
+                "description": ""
+              },
+              "wait_ms": {
+                "type": "integer",
+                "description": "不等响应时的固定等待（毫秒，仅临时兜底）"
+              },
+              "out": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.read-page",
+          "mcp_tool": "page_read_page",
+          "risk": "read",
+          "summary": "page read-page",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": ""
+              },
+              "tab_url": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "page_no": {
+                "type": "integer",
+                "description": ""
+              },
+              "page_size": {
+                "type": "integer",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.read-table",
+          "mcp_tool": "page_read_table",
+          "risk": "read",
+          "summary": "page read-table",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": "tab 索引（默认最后一个）"
+              },
+              "tab_url": {
+                "type": "string",
+                "description": "按 URL 子串选 tab（跨进程更稳）"
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "out": {
+                "type": "string",
+                "description": ""
+              },
+              "evidence_dir": {
+                "type": "string",
+                "description": ""
+              },
+              "allow_partial": {
+                "type": "boolean",
+                "description": "分页截断时也退 0"
+              }
+            }
+          }
+        },
+        {
+          "name": "page.reap",
+          "mcp_tool": "page_reap",
+          "risk": "execute",
+          "summary": "page reap",
+          "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {}
+          }
+        },
+        {
+          "name": "page.select",
+          "mcp_tool": "page_select",
+          "risk": "execute",
+          "summary": "page select",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page",
+              "selector"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": ""
+              },
+              "tab_url": {
+                "type": "string",
+                "description": ""
+              },
+              "selector": {
+                "type": "string",
+                "description": ""
+              },
+              "label": {
+                "type": "string",
+                "description": ""
+              },
+              "value": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.shot",
+          "mcp_tool": "page_shot",
+          "risk": "read",
+          "summary": "page shot",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page",
+              "out_path"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": "tab 索引（默认最后一个）"
+              },
+              "tab_url": {
+                "type": "string",
+                "description": "按 URL 子串选 tab（跨进程更稳）"
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "out_path": {
+                "type": "string",
+                "description": ""
+              },
+              "full": {
+                "type": "boolean",
+                "description": ""
+              },
+              "evidence_dir": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.snapshot",
+          "mcp_tool": "page_snapshot",
+          "risk": "read",
+          "summary": "page snapshot",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page",
+              "out_dir"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": ""
+              },
+              "tab_url": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "out_dir": {
+                "type": "string",
+                "description": ""
+              },
+              "full": {
+                "type": "boolean",
+                "description": ""
+              },
+              "no_dom": {
+                "type": "boolean",
+                "description": ""
+              },
+              "allow_partial": {
+                "type": "boolean",
+                "description": "DOM 降级时也退 0"
+              }
+            }
+          }
+        },
+        {
+          "name": "page.state",
+          "mcp_tool": "page_state",
+          "risk": "read",
+          "summary": "page state",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": ""
+              },
+              "tab_url": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.status",
+          "mcp_tool": "page_status",
+          "risk": "read",
+          "summary": "page status",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.tabs",
+          "mcp_tool": "page_tabs",
+          "risk": "read",
+          "summary": "page tabs",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.unpin",
+          "mcp_tool": "page_unpin",
+          "risk": "execute",
+          "summary": "page unpin",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.up",
+          "mcp_tool": "page_up",
+          "risk": "execute",
+          "summary": "page up",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "headed": {
+                "type": "boolean",
+                "description": ""
+              },
+              "ttl": {
+                "type": "integer",
+                "description": "空闲回收秒数（默认 1800）"
+              },
+              "chrome": {
+                "type": "string",
+                "description": "Chrome 可执行文件路径"
+              },
+              "profile": {
+                "type": "string",
+                "description": "user-data-dir（默认会话目录下 profile/）"
+              },
+              "arg": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "额外 Chrome 参数，可重复"
+              },
+              "system": {
+                "type": "string",
+                "description": "按 page profile 的 browser.args 起浏览器（与脚本一致）"
+              },
+              "locale": {
+                "type": "string",
+                "description": "浏览器语言，如 zh-CN"
+              },
+              "timezone": {
+                "type": "string",
+                "description": "浏览器时区，如 Asia/Shanghai"
+              }
+            }
+          }
+        },
+        {
+          "name": "page.upload",
+          "mcp_tool": "page_upload",
+          "risk": "execute",
+          "summary": "page upload",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "selector",
+              "file"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": ""
+              },
+              "tab_url": {
+                "type": "string",
+                "description": ""
+              },
+              "selector": {
+                "type": "string",
+                "description": ""
+              },
+              "file": {
+                "type": "string",
+                "description": ""
+              }
+            }
+          }
+        },
+        {
+          "name": "page.wait-element",
+          "mcp_tool": "page_wait_element",
+          "risk": "read",
+          "summary": "page wait-element",
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "session",
+              "system",
+              "page",
+              "selector"
+            ],
+            "properties": {
+              "session": {
+                "type": "string",
+                "description": ""
+              },
+              "system": {
+                "type": "string",
+                "description": ""
+              },
+              "page": {
+                "type": "string",
+                "description": ""
+              },
+              "env": {
+                "type": "string",
+                "description": ""
+              },
+              "tab": {
+                "type": "integer",
+                "description": ""
+              },
+              "tab_url": {
+                "type": "string",
+                "description": ""
+              },
+              "selector": {
+                "type": "string",
+                "description": ""
+              },
+              "state_name": {
+                "type": "string",
+                "description": ""
+              },
+              "timeout": {
+                "type": "integer",
+                "description": ""
+              }
+            }
+          }
+        }
+      ],
+      "resource_rules": {}
+    }
+  }
+}

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "ledgerloom-mysql-test"
+version = "1.0.0"
+description = "LedgerLoom mysql-test MCP domain extension"
+license = "LicenseRef-MITNC-1.0"
+requires-python = ">=3.10"
+dependencies = ["pymysql>=1.0"]
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = true
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.setuptools.package-data]
+ledgerloom_mysql_test = ["extension.json"]
