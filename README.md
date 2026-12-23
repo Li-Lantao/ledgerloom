@@ -25,4 +25,4 @@ make check
 
 ## License
 
-Licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). See [NOTICE](NOTICE).
+LedgerLoom is source-available under the **MIT + NO CLAUDE License (MITNC-1.0)**, SPDX identifier `LicenseRef-MITNC-1.0` — MIT-style permissive terms for everyone except Anthropic, PBC and its affiliates, as defined in the license text. See [LICENSE](LICENSE) and [NOTICE](NOTICE). MITNC-1.0 is a source-available custom license, not an OSI-approved open-source license; third-party assets remain under their own terms.
