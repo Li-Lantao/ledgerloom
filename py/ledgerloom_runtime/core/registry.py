@@ -3,16 +3,15 @@
 
 树模型（术语基线见 docs/terminology.md；标签正交）：
 
-    category (spec | skill-only)
-      ├─ spec: group (核心 extension | 已安装扩展包 | 自定义扩展归属组)
-      │    └─ command family (由 extension.json 声明)
-      │         └─ subcommand (trace / sql / validate / ...)
-      │              └─ leaf command (spec/<group>/<family>.<action>)
-      │                   └─ tags {preset, risk, stability, ...}
-      └─ skill-only: skill-source → skill → module（声明式，不执行）
+    category (spec)
+      └─ spec: group (核心 extension | 已安装扩展包 | 自定义扩展归属组)
+           └─ command family (由 extension.json 声明)
+                └─ subcommand (trace / sql / validate / ...)
+                     └─ leaf command (spec/<group>/<family>.<action>)
+                          └─ tags {preset, risk, stability, ...}
 
-`spec` 叶子命令由 ledgerloom_runtime 负责解析、执行与治理；`skill-only` 只做声明发现、
-离线检索与校验，实际执行由外部 skill / harness 负责，ledgerloom_runtime 不作运行时保证。
+`spec` 叶子命令由 ledgerloom_runtime 负责解析、执行与治理。Agent Skill 不进入本注册表：
+外部 Skill 由 External Integration 登记，工作流通过 execution.skill_refs 引用路径。
 """
 from __future__ import annotations
 
@@ -25,7 +24,6 @@ from argparse import _AppendAction, _HelpAction, _StoreFalseAction, _StoreTrueAc
 from pathlib import Path
 
 from core import ledgerloomconfig
-from core.frontmatter import parse_skill_md
 
 PKG_CONFIG = Path(__file__).resolve().parent.parent / "config"
 GROUP_ID_RE = re.compile(r"^[a-z][a-z0-9-]*$")
@@ -41,14 +39,6 @@ CATEGORIES = [
         "runtime": "ledgerloom_runtime",
         "runtime_guarantee": "ledgerloom_runtime 统一解析/校验/执行；Result 信封、状态机、退出码、写门禁、配额、调用索引与证据留档由 ledgerloom_runtime 负责",
         "spec_topic": "category-spec",
-    },
-    {
-        "id": "skill-only",
-        "name": "仅声明 skill 接入类",
-        "kind": "declarative",
-        "runtime": "delegated_to_skill",
-        "runtime_guarantee": "none：只登记声明、提供发现/检索/校验；执行与结果由 skill/harness 负责",
-        "spec_topic": "skill-only",
     },
 ]
 CATEGORY_IDS = {c["id"] for c in CATEGORIES}
@@ -450,235 +440,6 @@ def spec_commands() -> list[dict]:
     return _builtin_commands(groups, top, []) + _custom_commands(groups)
 
 
-# ---------------------------------------------------------------- skill-only（声明式，不执行）
-
-def _parse_skill_md(path: Path) -> tuple[str, str]:
-    meta, body, _ = parse_skill_md(path)
-    name = meta.get("name") if isinstance(meta.get("name"), str) else ""
-    desc = meta.get("description") if isinstance(meta.get("description"), str) else ""
-    if not desc:
-        for line in body.splitlines():
-            s = line.strip()
-            if s and not s.startswith(("#", "-", "|", ">")):
-                desc = s[:200]
-                break
-    return name or path.parent.name, desc
-
-
-def _skill_source_bases():
-    for base in reversed(ledgerloomconfig.candidates()):
-        p = base / "skill-sources"
-        if p.is_dir():
-            yield p
-
-
-PROVENANCE_ORIGINS = {"local", "external", "builtin"}
-PROVENANCE_TRUST = {"trusted", "review-required"}
-GRADUATION_STATUSES = {"candidate", "approved", "in_progress", "graduated", "rejected"}
-
-
-def _validate_provenance(prov, scope: str, issues: list[dict], path: Path) -> None:
-    if prov is None:
-        return
-    if not isinstance(prov, dict):
-        issues.append(_issue(scope, "provenance 必须是对象", path=str(path)))
-        return
-    origin = prov.get("origin", "local")
-    if origin not in PROVENANCE_ORIGINS:
-        issues.append(_issue(scope, f"provenance.origin 必须取 {sorted(PROVENANCE_ORIGINS)}", path=str(path)))
-    if origin == "external":
-        for key in ("source_ref", "source_version", "license", "trust"):
-            val = prov.get(key)
-            if not isinstance(val, str) or not val.strip():
-                issues.append(_issue(scope, f"外部来源 provenance 缺少非空字段 {key}", path=str(path)))
-    if "trust" in prov and prov.get("trust") not in PROVENANCE_TRUST:
-        issues.append(_issue(scope, f"provenance.trust 必须取 {sorted(PROVENANCE_TRUST)}", path=str(path)))
-    for key in ("source_type", "source_ref", "source_version", "checksum", "license", "reviewed_by", "reviewed_at"):
-        if key in prov and prov[key] is not None and not isinstance(prov[key], str):
-            issues.append(_issue(scope, f"provenance.{key} 必须是字符串", path=str(path)))
-
-
-def _validate_graduation(grad, scope: str, issues: list[dict], path: Path, skill_names: set[str]) -> dict:
-    out: dict[str, dict] = {}
-    if grad is None:
-        return out
-    if not isinstance(grad, list):
-        issues.append(_issue(scope, "graduation 必须是数组", path=str(path)))
-        return out
-    for i, rec in enumerate(grad):
-        if not isinstance(rec, dict):
-            issues.append(_issue(scope, f"graduation[{i}] 必须是对象", path=str(path)))
-            continue
-        skill = rec.get("skill")
-        if not isinstance(skill, str) or skill not in skill_names:
-            issues.append(_issue(scope, f"graduation[{i}].skill 未对应已发现的 skill: {skill!r}", path=str(path)))
-        status = rec.get("status")
-        if status not in GRADUATION_STATUSES:
-            issues.append(_issue(scope, f"graduation[{i}].status 必须取 {sorted(GRADUATION_STATUSES)}", path=str(path)))
-        if status in {"candidate", "approved", "in_progress", "graduated", "rejected"}:
-            if not isinstance(rec.get("owner"), str) or not rec.get("owner").strip():
-                issues.append(_issue(scope, f"graduation[{i}].owner 不能为空", path=str(path)))
-        if status == "graduated":
-            if not isinstance(rec.get("spec_id"), str) or not rec.get("spec_id").strip():
-                issues.append(_issue(scope, f"graduation[{i}].spec_id 在 graduated 时必填", path=str(path)))
-        ev = rec.get("evidence")
-        if ev is not None and (not isinstance(ev, list) or any(not isinstance(x, str) for x in ev)):
-            issues.append(_issue(scope, f"graduation[{i}].evidence 必须是字符串数组", path=str(path)))
-        for key in ("target_group", "target_family", "spec_id", "decided_at"):
-            if key in rec and rec[key] is not None and not isinstance(rec[key], str):
-                issues.append(_issue(scope, f"graduation[{i}].{key} 必须是字符串", path=str(path)))
-        if isinstance(skill, str):
-            if skill in out:
-                issues.append(_issue(scope, f"graduation 中 skill 重复: {skill}", path=str(path)))
-            out[skill] = rec
-    return out
-
-
-def _load_skill_source(root: Path, issues: list[dict]) -> dict | None:
-    scope = f"skill-source:{root.name}"
-    own = root / "source.json"
-    provenance = None
-    graduation = None
-    crm_plugin = root / ".codex-plugin" / "plugin.json"
-    if not crm_plugin.is_file():
-        crm_plugin = root / "plugin.json"
-    if own.is_file():
-        data = _read_json(own, issues, scope)
-        if data is None:
-            return None
-        if data.get("schema_version") != 1:
-            issues.append(_issue(scope, "source.json schema_version 必须为 1", path=str(own)))
-        if data.get("category") != "skill-only":
-            issues.append(_issue(scope, "source.json category 必须为 skill-only", path=str(own)))
-        pid = data.get("id") or root.name
-        if not isinstance(pid, str) or not GROUP_ID_RE.match(pid):
-            issues.append(_issue(scope, "source id 必须匹配 ^[a-z][a-z0-9-]*$", path=str(own)))
-            pid = root.name
-        for key in ("name", "version", "description"):
-            if not isinstance(data.get(key), str) or not data[key].strip():
-                issues.append(_issue(scope, f"source.json 缺少非空字段 {key}", path=str(own)))
-        author = data.get("author", "")
-        provenance = data.get("provenance")
-        graduation = data.get("graduation")
-        layout = "ledgerloom_runtime"
-    elif crm_plugin.is_file():
-        data = _read_json(crm_plugin, issues, scope)
-        if data is None:
-            return None
-        interface = data.get("interface") if isinstance(data.get("interface"), dict) else {}
-        pid = data.get("name") or root.name
-        author = data.get("author")
-        if isinstance(author, dict):
-            author = author.get("name", "")
-        data = {
-            "name": interface.get("displayName") or data.get("displayName") or pid,
-            "version": data.get("version", ""),
-            "description": interface.get("shortDescription") or data.get("description", ""),
-            "author": author or "",
-            "preset": False,
-            "tags": {},
-        }
-        layout = "crm-plugin"
-    else:
-        issues.append(_issue(scope, "缺少 source.json 或 CRM 风格 plugin.json", path=str(root)))
-        return None
-    if not isinstance(data.get("name"), str) or not data["name"].strip():
-        issues.append(_issue(scope, "来源包缺少 name", path=str(root)))
-    tags = dict(data.get("tags") or {})
-    preset = bool(data.get("preset", tags.get("preset", False)))
-    tags["preset"] = preset
-    tags.setdefault("runtime_guarantee", "none")
-    tags.setdefault("execution", "delegated_to_skill")
-    skills_dir = root / "skills"
-    skills = []
-    seen_skill = set()
-    if not skills_dir.is_dir():
-        issues.append(_issue(scope, "缺少 skills/ 目录", path=str(root)))
-    else:
-        for md in sorted(skills_dir.glob("*/SKILL.md")):
-            meta, body, skill_issues = parse_skill_md(md)
-            for msg in skill_issues:
-                issues.append(_issue(scope, f"skill {md.parent.name}: {msg}", path=str(md)))
-            name = meta.get("name") if isinstance(meta.get("name"), str) and meta.get("name") else md.parent.name
-            desc = meta.get("description") if isinstance(meta.get("description"), str) else ""
-            if not desc:
-                for line in body.splitlines():
-                    s = line.strip()
-                    if s and not s.startswith(("#", "-", "|", ">")):
-                        desc = s[:200]
-                        break
-            if name in seen_skill:
-                issues.append(_issue(scope, f"skill 重名: {name}", path=str(md)))
-                continue
-            seen_skill.add(name)
-            rel = md.relative_to(root).as_posix()
-            item = {
-                "id": f"skill-only/{pid}/{name}", "kind": "skill", "category": "skill-only",
-                "skill_source": pid, "name": name, "summary": desc, "path": rel,
-                "tags": {"preset": preset, "runtime_guarantee": "none",
-                         "execution": "delegated_to_skill", "stability": "external",
-                         "risk": "external"},
-            }
-            for key in ("license", "compatibility", "allowed-tools"):
-                if isinstance(meta.get(key), str) and meta.get(key):
-                    item[key.replace("-", "_")] = meta[key]
-            skills.append(item)
-    _validate_provenance(provenance, scope, issues, own if own.is_file() else root)
-    grad_map = _validate_graduation(graduation, scope, issues, own if own.is_file() else root,
-                                    {s["name"] for s in skills})
-    for item in skills:
-        rec = grad_map.get(item["name"])
-        if rec is not None:
-            item["graduation"] = rec
-            item["tags"]["graduation"] = rec.get("status", "")
-    if not skills:
-        issues.append(_issue(scope, "未发现 skills/*/SKILL.md", path=str(root)))
-    modules = []
-    for mod_root in (root / "modules", root / "config" / "modules"):
-        if not mod_root.is_dir():
-            continue
-        for mf in sorted(mod_root.glob("*/module.json")):
-            m = _read_json(mf, issues, scope)
-            if m is None:
-                continue
-            system = m.get("system") if isinstance(m.get("system"), dict) else {}
-            apps = m.get("applications") if isinstance(m.get("applications"), dict) else {}
-            modules.append({
-                "id": mf.parent.name,
-                "name": system.get("name") or mf.parent.name,
-                "aliases": list(system.get("aliases") or []),
-                "apps": sorted(apps.keys()),
-                "path": mf.relative_to(root).as_posix(),
-            })
-    return {
-        "id": pid, "kind": "skill-source", "category": "skill-only",
-        "name": data.get("name") or pid, "version": str(data.get("version") or ""),
-        "description": data.get("description") or "", "author": author or "",
-        "layout": layout, "preset": preset, "tags": tags,
-        "skills": skills, "modules": modules, "path": str(root),
-        **({"provenance": provenance} if isinstance(provenance, dict) else {}),
-        **({"graduation": graduation} if isinstance(graduation, list) else {}),
-    }
-
-
-def discover_skill_sources() -> tuple[list[dict], list[dict]]:
-    issues: list[dict] = []
-    sources: dict[str, dict] = {}
-    seen = set()
-    for base in _skill_source_bases():
-        for root in sorted(base.iterdir()):
-            if not root.is_dir():
-                continue
-            resolved = str(root.resolve())
-            if resolved in seen:
-                continue
-            seen.add(resolved)
-            p = _load_skill_source(root, issues)
-            if p is not None:
-                sources[p["id"]] = p
-    return list(sources.values()), issues
-
-
 # ---------------------------------------------------------------- 查询 / 校验
 
 def categories() -> list[dict]:
@@ -706,18 +467,6 @@ def groups(category: str = "") -> list[dict]:
                 "families": list(g.get("families") or []),
                 "command_count": sum(1 for c in cmds if c["group"] == g["id"]),
             })
-    if not category or category == "skill-only":
-        ps, _ = discover_skill_sources()
-        for p in ps:
-            out.append({
-                "id": p["id"], "kind": "skill-source", "category": "skill-only",
-                "name": p["name"], "description": p["description"],
-                "version": p["version"], "author": p["author"], "layout": p["layout"],
-                "preset": p["preset"], "tags": dict(p["tags"]),
-                "skill_count": len(p["skills"]), "module_count": len(p["modules"]),
-                "runtime_guarantee": "none",
-                **({"provenance": p["provenance"]} if p.get("provenance") else {}),
-            })
     return out
 
 
@@ -735,25 +484,18 @@ def _tag_match(tags: dict, expr: str) -> bool:
     return str(val) == want
 
 
-def list_entries(category: str = "", group: str = "", skill_source: str = "",
-                 kind: str = "", preset: str = "", tags: list[str] | None = None,
+def list_entries(category: str = "", group: str = "",
+                 preset: str = "", tags: list[str] | None = None,
                  keyword: str = "") -> list[dict]:
     items: list[dict] = []
-    if (not category or category == "spec") and kind != "skill":
+    if not category or category == "spec":
         cmds = spec_commands()
         for c in cmds:
             if group and c["group"] != group:
                 continue
-            if kind and kind != "command":
-                continue
             items.append(c)
-    if not category or category == "skill-only":
-        if kind in ("", "skill"):
-            ps, _ = discover_skill_sources()
-            for p in ps:
-                if skill_source and p["id"] != skill_source:
-                    continue
-                items.extend(p["skills"])
+    else:
+        return []
     if preset:
         items = [x for x in items if str(x["tags"].get("preset")).lower() == preset.lower()]
     for expr in tags or []:
@@ -763,7 +505,7 @@ def list_entries(category: str = "", group: str = "", skill_source: str = "",
         def hit(x):
             blob = " ".join([str(x.get("id", "")), str(x.get("name", "")),
                              str(x.get("summary", "")), x.get("group", ""),
-                             x.get("skill_source", ""), json.dumps(x.get("tags") or {}, ensure_ascii=False)])
+                             json.dumps(x.get("tags") or {}, ensure_ascii=False)])
             return kw in blob.lower()
         items = [x for x in items if hit(x)]
     return items
@@ -777,18 +519,7 @@ def lookup(keyword: str) -> dict:
                          json.dumps(c.get("tags") or {}, ensure_ascii=False)]).lower()
         if kw in blob:
             cmds.append(c)
-    skills, modules = [], []
-    ps, _ = discover_skill_sources()
-    for p in ps:
-        pblob = " ".join([p["id"], p["name"], p["description"]]).lower()
-        for s in p["skills"]:
-            if kw in pblob or kw in s["name"].lower() or kw in s["summary"].lower():
-                skills.append(s)
-        for m in p["modules"]:
-            mblob = " ".join([m["id"], m["name"], *m["aliases"], *m["apps"]]).lower()
-            if kw in mblob:
-                modules.append({"skill_source": p["id"], **m})
-    return {"keyword": keyword, "commands": cmds, "skills": skills, "modules": modules}
+    return {"keyword": keyword, "commands": cmds}
 
 
 def show(ident: str):
@@ -797,16 +528,7 @@ def show(ident: str):
     for c in spec_commands():
         if c["id"] == ident:
             return c, ""
-    for s in list_entries(category="skill-only"):
-        if s["id"] == ident:
-            return s, ""
-    ps, _ = discover_skill_sources()
-    for p in ps:
-        if ident == f"skill-only/{p['id']}":
-            return p, ""
-    # 短名消歧：组内短名/技能名；多命中时显式报歧义
     hits = [c for c in spec_commands() if c["name"] == ident]
-    hits += [s for s in list_entries(category="skill-only") if s["name"] == ident]
     if len(hits) == 1:
         return hits[0], ""
     if len(hits) > 1:
@@ -831,8 +553,6 @@ def validate_all() -> dict:
         if c["id"] in seen:
             issues.append(_issue("registry", f"命令 ID 重复: {c['id']}"))
         seen[c["id"]] = c
-    ps, sissues = discover_skill_sources()
-    issues.extend(sissues)
     declared_groups = [g for g in groups if g["_source"] == "builtin"]
     custom_groups = [g for g in groups if g["_source"] != "builtin"]
     from core import extensions as _ext
@@ -850,12 +570,6 @@ def validate_all() -> dict:
             "spec_commands": len(cmds),
             "spec_preset_commands": sum(1 for c in cmds if c.get("tags", {}).get("preset")),
             "spec_non_preset_commands": sum(1 for c in cmds if not c.get("tags", {}).get("preset")),
-            "skill_sources": len(ps),
-            "skill_entries": sum(len(p["skills"]) for p in ps),
-            "graduation_candidates": sum(
-                1 for p in ps for sk in p["skills"]
-                if (sk.get("graduation") or {}).get("status") in {"candidate", "approved", "in_progress"}
-            ),
         },
     }
 

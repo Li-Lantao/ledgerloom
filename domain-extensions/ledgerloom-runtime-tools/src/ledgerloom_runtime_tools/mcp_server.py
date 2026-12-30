@@ -39,7 +39,8 @@ def _call(tool,args):
    payload={'text':raw}; return False,{'content':[{'type':'text','text':raw[:2000]}],'structuredContent':{'exit_code':rc,'result':payload},'isError':False}
   return True,{'content':[{'type':'text','text':raw[:2000]}],'isError':True}
  failed=rc!=0 or parsed.get('ok') is False
- payload=parsed.get('data') if parsed.get('data') is not None else parsed
+ # 失败时保留完整信封（含 error），避免 data 非空时丢失错误
+ payload=parsed if failed else (parsed.get('data') if parsed.get('data') is not None else parsed)
  return failed,{'content':[{'type':'text','text':json.dumps(payload,ensure_ascii=False)}],'structuredContent':{'exit_code':rc,'result':payload},'isError':failed}
 def _send(obj): sys.stdout.write(json.dumps(obj,ensure_ascii=False)+'\n'); sys.stdout.flush()
 def main():
@@ -47,7 +48,7 @@ def main():
   try: req=json.loads(line)
   except ValueError: continue
   method=req.get('method'); rid=req.get('id')
-  if method=='initialize': _send({'jsonrpc':'2.0','id':rid,'result':{'protocolVersion':'2025-06-18','capabilities':{'tools':{}},'serverInfo':{'name':'ledgerloom-runtime-tools','version':'1.0.0'}}})
+  if method=='initialize': _send({'jsonrpc':'2.0','id':rid,'result':{'protocolVersion':'2025-06-18','capabilities':{'tools':{}},'serverInfo':{'name':'ledgerloom-runtime-tools','version':'0.1.1'}}})
   elif method=='notifications/initialized': continue
   elif method=='tools/call':
    params=req.get('params') or {}; tool=params.get('name','')

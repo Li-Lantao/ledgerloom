@@ -26,7 +26,7 @@ type Requirement struct {
 // Assoc 是影响面关联（req ↔ 系统元素）。
 type Assoc struct {
 	ReqID string
-	Kind  string // app|page|api|table|topic|channel
+	Kind  string // app|page|api|table|topic|ducc
 	Value string
 }
 

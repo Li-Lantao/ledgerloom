@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "id": "ledgerloom-page",
   "name": "LedgerLoom Page 领域工具",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "runtime": "mcp",
   "entrypoint": {
     "transport": "stdio",
@@ -18,6 +18,35 @@
     "page": {
       "summary": "浏览器页面会话/交互/取证 MCP 工具",
       "commands": [
+        {
+          "name": "page.annotate",
+          "mcp_tool": "page_annotate",
+          "risk": "read",
+          "summary": "离线标注：在原始取证截图副本上画框/ASCII 标签（不改 raw、不联网/不启动浏览器）",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "capture": {
+                "type": "string",
+                "description": "page.capture 生成的 *-capture.json"
+              },
+              "annotations": {
+                "type": "string",
+                "description": "标注计划 JSON {schema_version:1,items:[...]}"
+              },
+              "out_path": {
+                "type": "string",
+                "description": "标注 PNG 输出路径（不得覆盖 raw；不使用通用 JSON --out）"
+              }
+            },
+            "additionalProperties": true,
+            "required": [
+              "capture",
+              "annotations",
+              "out_path"
+            ]
+          }
+        },
         {
           "name": "page.attach",
           "mcp_tool": "page_attach",
@@ -38,6 +67,122 @@
                 "description": ""
               }
             }
+          }
+        },
+        {
+          "name": "page.capture",
+          "mcp_tool": "page_capture",
+          "risk": "read",
+          "summary": "取证：按原文锚点截取未加工原始页面视口与 DOM 几何/哈希（不标注）",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "string"
+              },
+              "system": {
+                "type": "string",
+                "description": "page profile 系统（默认 raw）",
+                "default": "raw"
+              },
+              "page": {
+                "type": "string",
+                "description": "page profile 页面（默认 raw）",
+                "default": "raw"
+              },
+              "tab": {
+                "type": "integer"
+              },
+              "tab_url": {
+                "type": "string",
+                "default": ""
+              },
+              "env": {
+                "type": "string",
+                "default": ""
+              },
+              "out_dir": {
+                "type": "string",
+                "description": "证据输出目录"
+              },
+              "name": {
+                "type": "string",
+                "description": "证据名（文件名前缀，默认 capture）",
+                "default": "capture"
+              },
+              "targets": {
+                "type": "array",
+                "description": "目标锚点（JSON 对象数组）：text 为原文精确短句；occurrence 为 1-based 出现序号；padding 为 CSS 像素留白",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "调用方目标标识，将写入 capture.json"
+                    },
+                    "clause": {
+                      "type": "string",
+                      "description": "可选条款号"
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "原文规范化匹配短句"
+                    },
+                    "occurrence": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "重复原文的出现序号"
+                    },
+                    "padding": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 500,
+                      "description": "框向外留白 CSS px（默认 0）"
+                    }
+                  }
+                }
+              },
+              "targets_file": {
+                "type": "string",
+                "description": "目标数组 JSON 文件",
+                "default": ""
+              },
+              "root_selector": {
+                "type": "string",
+                "description": "可选：正文根选择器（覆盖 profile）",
+                "default": ""
+              },
+              "scroll_container": {
+                "type": "string",
+                "description": "可选：内部滚动容器（覆盖 profile）",
+                "default": ""
+              },
+              "ready_selector": {
+                "type": "string",
+                "description": "可选：渲染就绪选择器（覆盖 profile）",
+                "default": ""
+              },
+              "warmup": {
+                "type": "boolean",
+                "description": "可选：有界滚动预热懒加载（覆盖 profile）",
+                "default": false
+              },
+              "timeout": {
+                "type": "integer",
+                "description": "等待就绪的超时毫秒（默认 30000）",
+                "default": 30000
+              }
+            },
+            "additionalProperties": true,
+            "required": [
+              "session",
+              "out_dir"
+            ]
           }
         },
         {

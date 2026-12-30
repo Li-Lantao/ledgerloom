@@ -59,15 +59,11 @@
   },
   "catalog": {
    "file": "docs/catalog.md",
-   "title": "注册表：类别 / 组 / 命令 / 标签 / skill-only 声明"
+   "title": "注册表：组 / 命令 / 标签"
   },
   "category-spec": {
    "file": "docs/category-spec.md",
    "title": "类别规范（spec）：原生组 manifest、插件协议与接入文档"
-  },
-  "skill-only": {
-   "file": "docs/skill-only.md",
-   "title": "类别规范（skill-only）：CRM 风格声明式接入，不执行"
   },
   "terminology": {
    "file": "docs/terminology.md",

@@ -112,7 +112,7 @@ CREATE TABLE IF NOT EXISTS requirements(
 
 CREATE TABLE IF NOT EXISTS assoc(
   req_id TEXT NOT NULL,
-  kind   TEXT NOT NULL,         -- app|page|api|table|topic|channel
+  kind   TEXT NOT NULL,         -- app|page|api|table|topic|ducc
   value  TEXT NOT NULL,
   PRIMARY KEY(req_id, kind, value)
 );

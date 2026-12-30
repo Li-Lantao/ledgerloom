@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import http.cookiejar
 import os
 import socket
 import urllib.error
@@ -76,8 +77,108 @@ def load_jar(name: str) -> dict:
 def save_jar(name: str, jar: dict) -> None:
     if not name:
         return
-    SESSION_DIR.mkdir(parents=True, exist_ok=True)
-    _jar_path(name).write_text(json.dumps(jar, ensure_ascii=False, indent=1), encoding="utf-8")
+    SESSION_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        os.chmod(SESSION_DIR, 0o700)
+    except OSError:
+        pass
+    path = _jar_path(name)
+    path.write_text(json.dumps(jar, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def _cookie_jar_path(name: str) -> Path:
+    return SESSION_DIR / f"{name}.cookies.json"
+
+
+def _host_cookie(name: str, value: str, domain: str, path: str = "/",
+                 secure: bool = False) -> http.cookiejar.Cookie:
+    domain_specified = domain.startswith(".")
+    return http.cookiejar.Cookie(
+        version=0, name=name, value=value, port=None, port_specified=False,
+        domain=domain, domain_specified=domain_specified,
+        domain_initial_dot=domain.startswith("."), path=path, path_specified=True,
+        secure=bool(secure), expires=None, discard=True, comment=None,
+        comment_url=None, rest={}, rfc2109=False)
+
+
+def _load_cookie_jar(name: str) -> http.cookiejar.CookieJar:
+    """Load a redirect-safe cookie jar (domain/path aware) for a session name."""
+    jar = http.cookiejar.CookieJar()
+    if not name:
+        return jar
+    try:
+        items = json.loads(_cookie_jar_path(name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return jar
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict) or not item.get("name") or not item.get("domain"):
+            continue
+        try:
+            jar.set_cookie(http.cookiejar.Cookie(
+                version=int(item.get("version") or 0), name=str(item["name"]),
+                value=str(item.get("value") or ""), port=None, port_specified=False,
+                domain=str(item["domain"]),
+                domain_specified=bool(item.get("domain_specified")),
+                domain_initial_dot=bool(item.get("domain_initial_dot")),
+                path=str(item.get("path") or "/"),
+                path_specified=bool(item.get("path_specified", True)),
+                secure=bool(item.get("secure")), expires=item.get("expires"),
+                discard=bool(item.get("discard", True)), comment=None,
+                comment_url=None, rest={}, rfc2109=False))
+        except (TypeError, ValueError):
+            continue
+    return jar
+
+
+def _save_cookie_jar(name: str, jar: http.cookiejar.CookieJar) -> None:
+    if not name:
+        return
+    SESSION_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        os.chmod(SESSION_DIR, 0o700)
+    except OSError:
+        pass
+    items = [{"version": c.version, "name": c.name, "value": c.value, "domain": c.domain,
+              "domain_specified": c.domain_specified, "domain_initial_dot": c.domain_initial_dot,
+              "path": c.path, "path_specified": c.path_specified, "secure": c.secure,
+              "expires": c.expires, "discard": c.discard} for c in jar]
+    path = _cookie_jar_path(name)
+    path.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def _legacy_cookies(jar: http.cookiejar.CookieJar) -> dict:
+    out: dict = {}
+    for c in jar:
+        host = (c.domain or "").lstrip(".")
+        if host and c.name:
+            out.setdefault(host, {})[c.name] = c.value
+    return out
+
+
+def _seed_legacy_jar(jar: http.cookiejar.CookieJar, name: str, host: str) -> None:
+    for domain, cookies in load_jar(name).items():
+        if host == domain or host.endswith("." + domain):
+            for cname, value in (cookies or {}).items():
+                jar.set_cookie(_host_cookie(str(cname), str(value), domain))
+
+
+def _seed_auth_cookies(jar: http.cookiejar.CookieJar, site: str) -> bool:
+    """Seed domain-aware auth cookies; return False when the provider only exposes a header."""
+    cookies = _auth.http_cookies(site)
+    if not cookies:
+        return False
+    for item in cookies:
+        jar.set_cookie(_host_cookie(item["name"], item["value"], item["domain"],
+                                    item.get("path") or "/", bool(item.get("secure"))))
+    return True
 
 
 def _jar_cookie(jar: dict, host: str) -> str:
@@ -114,7 +215,7 @@ def _preflight(url: str) -> None:
 def _resolve_auth(auth, site: str):
     """None = authenticate only when an extension supplies an AuthProvider/site."""
     if auth is None:
-        return bool(site) or bool(_auth.cookie_header(""))
+        return bool(site) or bool(_auth.registered())
     return bool(auth)
 
 
@@ -123,14 +224,11 @@ def fetch(url: str, method: str = "GET", *, data: str = "", json_body=None,
           site: str = "", session: str = "", max_body: int = 8000) -> dict:
     """发一次请求；返回 {status, headers, body, json?}。
 
-    session：cookie 会话名（GET /index 建会话后，后续请求自动带上 JSESSIONID 等）。
+    session：cookie 会话名。重定向链上的 Set-Cookie、域名/路径属性与后续请求都会保留；
+    缺会话时可先 GET 页面完成 OIDC 登录交换，再复用同一 session 发接口请求。
     """
     _preflight(url)
     hdrs = {"User-Agent": "ledgerloom_runtime/1.x", "Accept": "application/json, text/plain, */*"}
-    if _resolve_auth(auth, site):
-        cookie = _cookie_header(site)
-        if cookie:
-            hdrs["Cookie"] = cookie
     if json_body is not None:
         data = json.dumps(json_body, ensure_ascii=False)
         hdrs["Content-Type"] = "application/json; charset=UTF-8"
@@ -138,21 +236,22 @@ def fetch(url: str, method: str = "GET", *, data: str = "", json_body=None,
         hdrs.setdefault("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
     hdrs.update(headers or {})
     host = urllib.parse.urlsplit(url if "://" in url else "https://" + url).hostname or ""
-    jar = load_jar(session)
-    jar_cookie = _jar_cookie(jar, host)
-    if jar_cookie:
-        hdrs["Cookie"] = "; ".join(x for x in (hdrs.get("Cookie"), jar_cookie) if x)
+    jar = _load_cookie_jar(session)
+    if session and not _cookie_jar_path(session).exists():
+        _seed_legacy_jar(jar, session, host)
+    if _resolve_auth(auth, site):
+        if not _seed_auth_cookies(jar, site):
+            cookie = _cookie_header(site)
+            if cookie:
+                hdrs["Cookie"] = cookie
 
     req = urllib.request.Request(url, data=(data.encode() if data else None),
                                  headers=hdrs, method=method.upper())
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # 内网不走代理
+    # CookieJar follows the whole redirect chain and keeps domain/path scoped cookies.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),
+                                         urllib.request.HTTPCookieProcessor(jar))  # 内网不走代理
     try:
         with opener.open(req, timeout=timeout) as r:
-            if session:
-                try:
-                    save_jar(session, _absorb_jar(jar, host, r.headers.get_all("Set-Cookie") or []))
-                except Exception:  # noqa: BLE001
-                    pass
             return check_blocked(_norm(r.status, dict(r.headers),
                                        r.read().decode("utf-8", "replace"), max_body))
     except urllib.error.HTTPError as e:
@@ -166,6 +265,13 @@ def fetch(url: str, method: str = "GET", *, data: str = "", json_body=None,
         if isinstance(getattr(e, "reason", None), socket.timeout):
             raise TimeoutError(f"请求超时: {url}", url=url) from e
         raise ServiceError(f"请求失败: {e.reason}", url=url) from e
+    finally:
+        if session:
+            try:
+                _save_cookie_jar(session, jar)
+                save_jar(session, _legacy_cookies(jar))
+            except Exception:  # noqa: BLE001
+                pass
 
 
 def download(url: str, out: str, *, headers: dict | None = None,

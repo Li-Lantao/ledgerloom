@@ -7,11 +7,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"text/tabwriter"
 
-	"ledgerloom-official-tools/internal/contract"
 	"ledgerloom-official-tools/internal/docreg"
 	"ledgerloom-official-tools/internal/workflow"
 )
@@ -96,16 +94,10 @@ func (a *App) cmdWorkflow(args []string) int {
 		return a.cmdWorkflowValidate(args[1:])
 	case "check":
 		return a.cmdWorkflowCheck(args[1:])
+	case "check-decomposition":
+		return a.cmdWorkflowCheckDecomposition(args[1:])
 	case "render":
 		return a.cmdWorkflowRender(args[1:])
-	case "start":
-		return a.cmdWorkflowStart(args[1:])
-	case "finish":
-		return a.cmdWorkflowFinish(args[1:])
-	case "runs":
-		return a.cmdWorkflowRuns(args[1:])
-	case "inspect":
-		return a.cmdWorkflowInspect(args[1:])
 	case "release":
 		return a.cmdWorkflowRelease(args[1:])
 	case "rollback":
@@ -116,10 +108,6 @@ func (a *App) cmdWorkflow(args []string) int {
 		return a.cmdWorkflowFork(args[1:])
 	case "upgrade":
 		return a.cmdWorkflowUpgrade(args[1:])
-	case "env":
-		return a.cmdWorkflowEnv(args[1:])
-	case "calls":
-		return a.cmdWorkflowCalls(args[1:])
 	case "pack":
 		return a.cmdWorkflowPack(args[1:])
 	case "pack-list":
@@ -140,32 +128,29 @@ func (a *App) cmdWorkflow(args []string) int {
 
 func (a *App) workflowUsage() {
 	fmt.Fprintln(a.Stderr, `用法（默认轻量 prompt 模式）:
-  lg workflow list [--scope workspace|pack|all] [--pack PACK-ID] [--namespace NS] [--status active|draft|deprecated|all] [--tag TAG] [--json]
-  lg workflow list --source pack --pack <pack-id> [--json]  显式查看已安装 Workflow Pack 的只读工作流模板（默认 all 不含 pack）
-  lg workflow list --project ID [--json]      列出项目本地工作流（不受公共资产管理）
-  lg workflow show <workflow-id> [--project ID] [--json] [--prompt]      默认入口：读 prompt/元数据；--project 优先解析项目本地工作流
-  lg workflow render <workflow-id> [--project ID] [--input key=value ...] [--json]  默认入口：渲染 prompt + 上下文 + 契约
-  lg workflow validate [<workflow-id>] [--json]
-  lg workflow check <workflow-id> [--json]      作者/发布门禁：validate + lint --strict + eval
-  lg workflow release <workflow-id> [--label LABEL ...] [--json]  发布前自动执行 check
-  lg workflow rollback <workflow-id> <version> [--json]
-  lg workflow diff <workflow-id> <from-version> <to-version> [--json]
-  lg workflow fork <workflow-pack-template-id> [--as <new-id>] [--force] [--json]  从 Workflow Pack 只读模板创建/覆盖工作区 fork
-  lg workflow upgrade <fork-id> [--dry-run] [--json]  按 base_digest 从当前 Workflow Pack 上游模板升级 fork（冲突不覆盖）
-  lg workflow pack list [--json]  Workflow Pack 模板只读列表；安装/卸载使用 LedgerLoom Package
-  lg workflow eval <workflow-id> [--json]
-  lg workflow lint [<workflow-id>] [--strict] [--json]
+  lg workflow.list [--scope workspace|pack|all] [--pack PACK-ID] [--namespace NS] [--status active|draft|deprecated|all] [--tag TAG] [--json]
+  lg workflow.list --source pack --pack <pack-id> [--json]  显式查看已安装 Workflow Pack 的只读工作流模板（默认 all 不含 pack）
+  lg workflow.list --project ID [--json]      列出项目本地工作流（不受公共资产管理）
+  lg workflow.show <workflow-id> [--project ID] [--json] [--prompt]      默认入口：读 prompt/元数据；--project 优先解析项目本地工作流
+  lg workflow.render <workflow-id> [--project ID] [--input key=value ...] [--json]  默认入口：渲染 prompt + 上下文 + 契约
+  lg workflow.validate [<workflow-id>] [--json]
+  lg workflow.check <workflow-id> [--json]      作者/发布门禁：validate + lint --strict + eval
+  lg workflow.check-decomposition --file <decomposition-plan.json> [--json]  校验 Skill 毕业拆分/交接计划
+  lg workflow.release <workflow-id> [--label LABEL ...] [--json]  发布前自动执行 check
+  lg workflow.rollback <workflow-id> <version> [--json]
+  lg workflow.diff <workflow-id> <from-version> <to-version> [--json]
+  lg workflow.fork <workflow-pack-template-id> [--as <new-id>] [--force] [--json]  从 Workflow Pack 只读模板创建/覆盖工作区 fork
+  lg workflow.upgrade <fork-id> [--dry-run] [--json]  按 base_digest 从当前 Workflow Pack 上游模板升级 fork（冲突不覆盖）
+  lg workflow.pack-list [--json]  Workflow Pack 模板只读列表；安装/卸载使用 LedgerLoom Package
+  lg workflow.eval <workflow-id> [--json]
+  lg workflow.lint [<workflow-id>] [--strict] [--json]
 
-可选受管运行（不执行 prompt；仅建运行上下文/证据收口，按需使用）:
-  lg workflow start <workflow-id> --project ID [--input key=value ...] [--allow-draft] [--allow-deprecated] [--yes] [--json]  自动 check + release 基线 + report 骨架
-  lg workflow finish <run-id> --project ID --status completed|partial|failed|abandoned [--artifact PATH ...] [--note TEXT ...] [--takeover TEXT ...] [--summary TEXT] [--json]
-  lg workflow runs <project-id> [--json]
-  lg workflow inspect <run-id> --project ID [--json]  聚合查看 manifest/env/calls
+受管运行：独立 workflow start/finish/runs/inspect/env/calls 已下线；需要可复现执行记录时使用通用可选 lg run。
 
 工作流对象：workflows/<id>/workflow.json + prompt.md（最佳/默认形式）+ 可选 references/ scripts/ helpers。
 工作流属于 LedgerLoom 工作流库（可执行工作区实例 + 已安装 Workflow Pack 的只读上游模板），不属于某个项目；默认用 show/render 读取 prompt，由 Agent/Harness 执行。
-Workflow Pack 只读模板可 list/show/check，不能直接 render/start/release；必须 fork 到工作区后治理。
-prompt 由 Agent/Harness 执行，lg 不执行自然语言；start/finish 只是可选受管运行，不是默认必需步骤。`)
+Workflow Pack 只读模板可 list/show/check，不能直接 render/release；必须 fork 到工作区后治理。
+prompt 由 Agent/Harness 执行，lg 不执行自然语言；默认无需创建运行目录，通用 lg run 仅按需用于可复现执行。`)
 }
 
 func parseInputFlags(values []string) (map[string]any, error) {
@@ -315,7 +300,7 @@ func (a *App) cmdWorkflowShow(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) != 1 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow show <workflow-id> [--project ID] [--json] [--prompt]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.show <workflow-id> [--project ID] [--json] [--prompt]")
 		return ExitNotFound
 	}
 	store := a.workflowStore()
@@ -431,7 +416,7 @@ func (a *App) cmdWorkflowValidate(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) > 1 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow validate [<workflow-id>] [--json]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.validate [<workflow-id>] [--json]")
 		return ExitNotFound
 	}
 	store := a.workflowStore()
@@ -512,7 +497,7 @@ func (a *App) cmdWorkflowRender(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) != 1 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow render <workflow-id> [--project ID] [--input key=value ...] [--json]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.render <workflow-id> [--project ID] [--input key=value ...] [--json]")
 		return ExitNotFound
 	}
 	inputs, err := parseInputFlags(inputFlags)
@@ -547,155 +532,6 @@ func (a *App) cmdWorkflowRender(args []string) int {
 	return ExitOK
 }
 
-func (a *App) cmdWorkflowStart(args []string) int {
-	fs := flag.NewFlagSet("workflow start", flag.ContinueOnError)
-	fs.SetOutput(a.Stderr)
-	project := fs.String("project", "", "项目/需求 ID（必填）")
-	asJSON := fs.Bool("json", false, "输出 JSON")
-	allowDraft := fs.Bool("allow-draft", false, "允许启动 draft 工作流")
-	allowDeprecated := fs.Bool("allow-deprecated", false, "允许启动 deprecated 工作流")
-	confirmed := fs.Bool("yes", false, "确认启动 requires_confirmation 的工作流")
-	var inputFlags stringListFlag
-	fs.Var(&inputFlags, "input", "输入 key=value（可重复）")
-	positionals, err := parseFlags(fs, args)
-	if err != nil {
-		return ExitNotFound
-	}
-	if len(positionals) != 1 || strings.TrimSpace(*project) == "" {
-		fmt.Fprintln(a.Stderr, "用法（可选受管运行，不执行 prompt）: lg workflow start <workflow-id> --project ID [--input key=value ...] [--allow-draft] [--allow-deprecated] [--yes] [--json]  自动 check + release 基线 + report 骨架")
-		return ExitNotFound
-	}
-	inputs, err := parseInputFlags(inputFlags)
-	if err != nil {
-		fmt.Fprintln(a.Stderr, err)
-		return ExitNotFound
-	}
-	store := a.workflowStore()
-	res, err := store.Resolve(positionals[0])
-	if local, lerr := store.ResolveProjectWorkflow(*project, positionals[0]); lerr == nil {
-		res = local
-		err = nil
-	} else {
-		var nf *workflow.NotFoundError
-		if !errors.As(lerr, &nf) {
-			return a.workflowError(lerr)
-		}
-	}
-	if err != nil {
-		return a.workflowError(err)
-	}
-	result, err := workflow.Start(store, res, workflow.StartOptions{
-		ProjectID: *project, Inputs: inputs, AllowDraft: *allowDraft, AllowDeprecated: *allowDeprecated,
-		Confirmed: *confirmed,
-	})
-	if err != nil {
-		return a.workflowError(err)
-	}
-	if *asJSON {
-		return a.writeJSON(result)
-	}
-	fmt.Fprintf(a.Stdout, "workflow run %s\n  workflow %s@%s\n  status   %s\n  run_dir  %s\n  manifest %s\n  prompt   %s\n  report   %s\n",
-		result.RunID, res.Workflow.ID, res.Workflow.Version, result.Manifest.Status,
-		result.RunDir, result.ManifestPath, result.PromptPath, result.ReportPath)
-	for _, k := range []string{"LG_RUN_ID", "LG_RUN_DIR", "LG_WORKFLOW_RUN_ID", "LG_TRACE_ID", "LG_SPAN_ID", "TRACEPARENT"} {
-		if v := result.Env[k]; v != "" {
-			fmt.Fprintf(a.Stdout, "  export %s=%s\n", k, v)
-		}
-	}
-	fmt.Fprintf(a.Stdout, "\n%s", result.Render.Prompt)
-	return ExitOK
-}
-
-func (a *App) cmdWorkflowFinish(args []string) int {
-	fs := flag.NewFlagSet("workflow finish", flag.ContinueOnError)
-	fs.SetOutput(a.Stderr)
-	project := fs.String("project", "", "项目/需求 ID（必填）")
-	status := fs.String("status", "", "completed|partial|failed|abandoned（必填）")
-	summary := fs.String("summary", "", "结果摘要")
-	asJSON := fs.Bool("json", false, "输出 JSON")
-	var artifacts, notes, takeovers, deviations stringListFlag
-	fs.Var(&artifacts, "artifact", "产物路径（可重复）")
-	fs.Var(&notes, "note", "备注（可重复）")
-	fs.Var(&takeovers, "takeover", "接管/偏离说明（可重复）")
-	fs.Var(&deviations, "deviation", "结构化偏离 JSON（可重复）：{step,reason,actual_command,evidence,operator}")
-	positionals, err := parseFlags(fs, args)
-	if err != nil {
-		return ExitNotFound
-	}
-	if len(positionals) != 1 || strings.TrimSpace(*project) == "" || strings.TrimSpace(*status) == "" {
-		fmt.Fprintln(a.Stderr, "用法（可选受管运行）: lg workflow finish <run-id> --project ID --status completed|partial|failed|abandoned [--artifact PATH ...] [--note TEXT ...] [--takeover TEXT ...] [--deviation JSON ...] [--summary TEXT] [--json]")
-		return ExitNotFound
-	}
-	var parsedDeviations []contract.WorkflowDeviation
-	for _, raw := range deviations {
-		var d contract.WorkflowDeviation
-		if err := json.Unmarshal([]byte(raw), &d); err != nil {
-			fmt.Fprintf(a.Stderr, "--deviation 需要 JSON 对象: %v\n", err)
-			return ExitNotFound
-		}
-		parsedDeviations = append(parsedDeviations, d)
-	}
-	manifest, err := workflow.Finish(a.workflowStore(), workflow.FinishOptions{
-		ProjectID: *project, RunID: positionals[0], Status: *status,
-		Artifacts: artifacts, Notes: notes, Takeover: takeovers, Deviations: parsedDeviations, Summary: *summary,
-	})
-	if err != nil {
-		return a.workflowError(err)
-	}
-	if *asJSON {
-		return a.writeJSON(manifest)
-	}
-	fmt.Fprintf(a.Stdout, "workflow run %s\n  workflow %s@%s\n  status   %s（exit %d，%.1fs）\n  artifacts %d\n",
-		manifest.RunID, manifest.Workflow.ID, manifest.Workflow.Version,
-		manifest.Status, manifest.ExitCode, manifest.DurationS, len(manifest.Artifacts))
-	if manifest.Summary != "" {
-		fmt.Fprintf(a.Stdout, "  summary  %s\n", manifest.Summary)
-	}
-	return ExitOK
-}
-
-func (a *App) cmdWorkflowRuns(args []string) int {
-	fs := flag.NewFlagSet("workflow runs", flag.ContinueOnError)
-	fs.SetOutput(a.Stderr)
-	asJSON := fs.Bool("json", false, "输出 JSON")
-	positionals, err := parseFlags(fs, args)
-	if err != nil {
-		return ExitNotFound
-	}
-	if len(positionals) != 1 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow runs <project-id> [--json]")
-		return ExitNotFound
-	}
-	items, err := workflow.ListRuns(a.workflowStore(), positionals[0])
-	if err != nil {
-		return a.workflowError(err)
-	}
-	if *asJSON {
-		if items == nil {
-			items = []*contract.Manifest{}
-		}
-		return a.writeJSON(items)
-	}
-	if len(items) == 0 {
-		fmt.Fprintf(a.Stdout, "%s 暂无工作流运行记录\n", positionals[0])
-		return ExitOK
-	}
-	tw := tabwriter.NewWriter(a.Stdout, 0, 4, 2, ' ', 0)
-	fmt.Fprintln(tw, "RUN_ID\tWORKFLOW\tVERSION\tSTATUS\tSTARTED\tDURATION\tNOTES")
-	for _, m := range items {
-		notes := ""
-		if m.Workflow != nil && len(m.Workflow.Notes) > 0 {
-			notes = strings.Join(m.Workflow.Notes, "；")
-		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%.1fs\t%s\n",
-			m.RunID, m.Workflow.ID, m.Workflow.Version, m.Status, m.StartedAt, m.DurationS, dash(notes))
-	}
-	if err := tw.Flush(); err != nil {
-		return ExitRuntime
-	}
-	return ExitOK
-}
-
 func (a *App) cmdWorkflowRelease(args []string) int {
 	fs := flag.NewFlagSet("workflow release", flag.ContinueOnError)
 	fs.SetOutput(a.Stderr)
@@ -707,7 +543,7 @@ func (a *App) cmdWorkflowRelease(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) != 1 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow release <workflow-id> [--label LABEL ...] [--json]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.release <workflow-id> [--label LABEL ...] [--json]")
 		return ExitNotFound
 	}
 	store := a.workflowStore()
@@ -735,7 +571,7 @@ func (a *App) cmdWorkflowRollback(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) != 2 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow rollback <workflow-id> <version> [--json]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.rollback <workflow-id> <version> [--json]")
 		return ExitNotFound
 	}
 	rel, err := a.workflowStore().Rollback(positionals[0], positionals[1])
@@ -758,7 +594,7 @@ func (a *App) cmdWorkflowDiff(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) != 3 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow diff <workflow-id> <from-version> <to-version> [--json]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.diff <workflow-id> <from-version> <to-version> [--json]")
 		return ExitNotFound
 	}
 	diff, err := a.workflowStore().DiffReleases(positionals[0], positionals[1], positionals[2])
@@ -784,67 +620,6 @@ func (a *App) cmdWorkflowDiff(args []string) int {
 	return ExitOK
 }
 
-func (a *App) cmdWorkflowEnv(args []string) int {
-	fs := flag.NewFlagSet("workflow env", flag.ContinueOnError)
-	fs.SetOutput(a.Stderr)
-	project := fs.String("project", "", "项目/需求 ID（必填）")
-	asJSON := fs.Bool("json", false, "输出 JSON")
-	positionals, err := parseFlags(fs, args)
-	if err != nil {
-		return ExitNotFound
-	}
-	if len(positionals) != 1 || strings.TrimSpace(*project) == "" {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow env <run-id> --project ID [--json]")
-		return ExitNotFound
-	}
-	env, err := workflow.RunEnv(a.workflowStore(), *project, positionals[0])
-	if err != nil {
-		return a.workflowError(err)
-	}
-	if *asJSON {
-		return a.writeJSON(env)
-	}
-	keys := make([]string, 0, len(env))
-	for k := range env {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		fmt.Fprintf(a.Stdout, "export %s=%s\n", k, env[k])
-	}
-	return ExitOK
-}
-
-func (a *App) cmdWorkflowCalls(args []string) int {
-	fs := flag.NewFlagSet("workflow calls", flag.ContinueOnError)
-	fs.SetOutput(a.Stderr)
-	project := fs.String("project", "", "项目/需求 ID（必填）")
-	asJSON := fs.Bool("json", false, "输出 JSON")
-	positionals, err := parseFlags(fs, args)
-	if err != nil {
-		return ExitNotFound
-	}
-	if len(positionals) != 1 || strings.TrimSpace(*project) == "" {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow calls <run-id> --project ID [--json]")
-		return ExitNotFound
-	}
-	calls, err := workflow.ReadCalls(a.workflowStore(), *project, positionals[0])
-	if err != nil {
-		return a.workflowError(err)
-	}
-	if *asJSON {
-		return a.writeJSON(calls)
-	}
-	if len(calls) == 0 {
-		fmt.Fprintln(a.Stdout, "（暂无调用记录）")
-		return ExitOK
-	}
-	for _, c := range calls {
-		fmt.Fprintln(a.Stdout, string(c))
-	}
-	return ExitOK
-}
-
 func (a *App) cmdWorkflowCheck(args []string) int {
 	fs := flag.NewFlagSet("workflow check", flag.ContinueOnError)
 	fs.SetOutput(a.Stderr)
@@ -854,7 +629,7 @@ func (a *App) cmdWorkflowCheck(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) != 1 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow check <workflow-id> [--json]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.check <workflow-id> [--json]")
 		return ExitNotFound
 	}
 	store := a.workflowStore()
@@ -898,44 +673,48 @@ func (a *App) cmdWorkflowCheck(args []string) int {
 	return ExitInvalid
 }
 
-func (a *App) cmdWorkflowInspect(args []string) int {
-	fs := flag.NewFlagSet("workflow inspect", flag.ContinueOnError)
+func (a *App) cmdWorkflowCheckDecomposition(args []string) int {
+	fs := flag.NewFlagSet("workflow check-decomposition", flag.ContinueOnError)
 	fs.SetOutput(a.Stderr)
-	project := fs.String("project", "", "项目/需求 ID（必填）")
+	file := fs.String("file", "", "decomposition-plan.json 路径（相对工作区或绝对路径）")
 	asJSON := fs.Bool("json", false, "输出 JSON")
 	positionals, err := parseFlags(fs, args)
 	if err != nil {
 		return ExitNotFound
 	}
-	if len(positionals) != 1 || strings.TrimSpace(*project) == "" {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow inspect <run-id> --project ID [--json]")
+	if *file == "" && len(positionals) == 1 {
+		*file = positionals[0]
+		positionals = nil
+	}
+	if *file == "" || len(positionals) > 0 {
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.check-decomposition --file <decomposition-plan.json> [--json]")
 		return ExitNotFound
 	}
-	inspect, err := workflow.InspectRun(a.workflowStore(), *project, positionals[0])
+	path := *file
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(a.workspacePath(), path)
+	}
+	result, err := workflow.CheckDecompositionPlanFile(path)
 	if err != nil {
-		return a.workflowError(err)
+		fmt.Fprintln(a.Stderr, err)
+		return ExitRuntime
 	}
 	if *asJSON {
-		return a.writeJSON(inspect)
+		code := a.writeJSON(result)
+		if !result.OK && code == ExitOK {
+			return ExitInvalid
+		}
+		return code
 	}
-	m := inspect.Manifest
-	fmt.Fprintf(a.Stdout, "run %s  status=%s  project=%s\n", m.RunID, m.Status, m.ReqID)
-	if m.Workflow != nil {
-		fmt.Fprintf(a.Stdout, "workflow %s@%s\n", m.Workflow.ID, m.Workflow.Version)
+	if result.OK {
+		fmt.Fprintf(a.Stdout, "✅ decomposition plan 通过（%s；capabilities=%d tools=%d workflows=%d）\n", result.SourceSkill, result.Capabilities, result.Tools, result.Workflows)
+		return ExitOK
 	}
-	keys := make([]string, 0, len(inspect.Env))
-	for k := range inspect.Env {
-		keys = append(keys, k)
+	fmt.Fprintln(a.Stderr, "❌ decomposition plan 校验失败")
+	for _, it := range result.Issues {
+		fmt.Fprintf(a.Stderr, "   - [%s] %s: %s\n", it.Code, it.Field, it.Message)
 	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		fmt.Fprintf(a.Stdout, "export %s=%s\n", k, inspect.Env[k])
-	}
-	fmt.Fprintf(a.Stdout, "calls %d\n", len(inspect.Calls))
-	for _, c := range inspect.Calls {
-		fmt.Fprintln(a.Stdout, string(c))
-	}
-	return ExitOK
+	return ExitInvalid
 }
 
 func (a *App) cmdWorkflowEval(args []string) int {
@@ -947,7 +726,7 @@ func (a *App) cmdWorkflowEval(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) != 1 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow eval <workflow-id> [--json]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.eval <workflow-id> [--json]")
 		return ExitNotFound
 	}
 	store := a.workflowStore()
@@ -1001,7 +780,7 @@ func (a *App) cmdWorkflowLint(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) > 1 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow lint [<workflow-id>] [--strict] [--json]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.lint [<workflow-id>] [--strict] [--json]")
 		return ExitNotFound
 	}
 	store := a.workflowStore()
@@ -1057,7 +836,7 @@ func (a *App) cmdWorkflowFork(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) != 1 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow fork <workflow-pack-template-id> [--as <new-id>] [--force] [--json]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.fork <workflow-pack-template-id> [--as <new-id>] [--force] [--json]")
 		return ExitNotFound
 	}
 	res, err := workflow.ForkWorkflow(a.workflowStore(), positionals[0], *as, *force, nil)
@@ -1084,7 +863,7 @@ func (a *App) cmdWorkflowUpgrade(args []string) int {
 		return ExitNotFound
 	}
 	if len(positionals) != 1 {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow upgrade <fork-id> [--dry-run] [--json]")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.upgrade <fork-id> [--dry-run] [--json]")
 		return ExitNotFound
 	}
 	res, err := workflow.UpgradeFork(a.workflowStore(), positionals[0], *dryRun, nil)

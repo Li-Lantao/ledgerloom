@@ -18,7 +18,7 @@ var placeholderRE = regexp.MustCompile(`\{\{\s*([A-Za-z0-9_.:-]+)\s*\}\}`)
 type RenderOptions struct {
 	ProjectID string
 	Inputs    map[string]any
-	// allowPackTemplate 只供离线 eval 检查只读模板；普通 render/start 必须拒绝。
+	// allowPackTemplate 只供离线 eval 检查只读模板；普通 render 必须拒绝。
 	allowPackTemplate bool
 }
 
@@ -28,7 +28,7 @@ func Render(store *Store, res *Resolved, opts RenderOptions) (*RenderResult, err
 		return nil, &ValidationError{Issues: []Issue{{Code: "invalid", Field: "workflow", Message: "工作流对象为空"}}}
 	}
 	if res.Scope == ScopePack && !opts.allowPackTemplate {
-		return nil, &ValidationError{Issues: []Issue{{Code: "workflow_pack_template_read_only", Field: "scope", Message: "Workflow Pack 只读模板不能直接 render/start/release；请先 lg workflow fork " + res.Workflow.ID + " 到工作区"}}}
+		return nil, &ValidationError{Issues: []Issue{{Code: "workflow_pack_template_read_only", Field: "scope", Message: "Workflow Pack 只读模板不能直接 render/release；请先 lg workflow.fork " + res.Workflow.ID + " 到工作区"}}}
 	}
 	issues := store.Validate(res)
 	if len(issues) > 0 {
@@ -53,7 +53,7 @@ func Render(store *Store, res *Resolved, opts RenderOptions) (*RenderResult, err
 		text := formatCapabilityContract(role, rb)
 		if (rb.Kind == "command" || rb.Kind == "tool") && store.Catalog != nil {
 			if info, err := store.Catalog.Show(rb.Resolved); err == nil && info != nil && info.Family != "" && info.Subcommand != "" {
-				text += " cmd=ledgerloom_runtime " + info.Family + " " + info.Subcommand
+				text += " cmd=lg " + info.Family + "." + info.Subcommand
 			}
 		}
 		capabilityTexts[role] = text

@@ -16,6 +16,8 @@ from cli import common
 from contracts import Fidelity, Lossy, Result
 from core.security import redact
 from pageops import PageSession
+from pageops.annotate import AnnotationError, annotate as annotate_image
+from pageops.capture import CaptureError, capture_page
 from pageops.session import PageUnreachable
 from pageops.params import list_params, list_presets
 from pageops.spec import load_system
@@ -283,6 +285,15 @@ def _snapshot_capture(ps, out_dir: str, *, full: bool = False, no_dom: bool = Fa
 
 def run(a) -> int:
     cmd = a.cmd
+
+    if cmd == "annotate":
+        try:
+            data = annotate_image(a.capture, a.annotations, a.out_path)
+        except AnnotationError as e:
+            return common.emit(Result.failed("page.annotate", error={
+                "kind": e.kind, "message": redact(e.message)}), a)
+        return common.emit(Result.completed("page.annotate", data=data,
+                                            warnings=["标注图可能含敏感信息，按需留存"]), a)
 
     if cmd == "up":
         host.reap()
@@ -566,5 +577,18 @@ def run(a) -> int:
             path = ps.shot(a.out_path, full_page=a.full)
             return common.emit(Result.completed("page.shot", data={"path": path}), a)
         return _with_session(a, meta, _shot)
+
+    if cmd == "capture":
+        def _capture(ps):
+            try:
+                data = capture_page(ps, a)
+            except CaptureError as e:
+                return common.emit(Result.failed("page.capture", error={
+                    "kind": e.kind, "message": redact(e.message)}), a)
+            return common.emit(Result.completed("page.capture", data=data,
+                                                warnings=["原始截图/元数据可能含敏感信息，按需留存"],
+                                                correlation={"session": meta.get("session"),
+                                                             "url": data.get("url")}), a)
+        return _with_session(a, meta, _capture)
 
     return common.emit(Result.failed("page", error={"kind": "usage", "message": f"未知命令 {cmd}"}), a)

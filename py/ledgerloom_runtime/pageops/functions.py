@@ -84,7 +84,8 @@ def index(root=None) -> list[dict]:
                     "system": spec.get("system", ""), "page": spec.get("page", ""),
                     "label": spec.get("label", ""),
                     "params": sorted((spec.get("params") or {}).keys()),
-                    "limits": spec.get("limits") or {}, "risk": spec.get("risk") or []})
+                    "limits": spec.get("limits") or {}, "risk": spec.get("risk") or [],
+                    "write": is_write(spec)})
     return sorted(out, key=lambda x: x["id"])
 
 
@@ -167,11 +168,29 @@ def resolve_params(spec: dict, params: dict | None = None) -> dict:
                 val = min(val, int(meta["max"]))
             if meta.get("min") is not None:
                 val = max(val, int(meta["min"]))
+        if typ == "boolean":
+            if isinstance(val, bool):
+                pass
+            elif isinstance(val, str):
+                low = val.strip().lower()
+                if low in ("true", "1", "yes", "on"):
+                    val = True
+                elif low in ("false", "0", "no", "off"):
+                    val = False
+                else:
+                    raise FunctionError(f"参数 {name!r} 必须是布尔值: {val!r}",
+                                        function=spec.get("id", ""))
+            else:
+                val = bool(val)
         if meta.get("cardinality") == "single" and "," in str(val):
             raise FunctionError(f"参数 {name!r} 只允许单值；多值请串行多次调用",
                                 function=spec.get("id", ""))
         out[name] = val
     return out
+
+
+def is_write(spec: dict) -> bool:
+    return bool((spec.get("limits") or {}).get("write"))
 
 
 def _open_url(ps, step: dict, params: dict):
@@ -274,8 +293,13 @@ def _http_request(ps, step: dict, params: dict):
     """C1：纯 stdlib HTTP（不启浏览器）。支持 jar、warmup、form/json、内嵌 JSON 抽取。"""
     from core import httpclient, telemetry
     telemetry.note(channel="c1", ext=1)
+    params = dict(params or {})
+    base = str(params.get("base_url") or (getattr(ps, "base", "") if ps else "") or "").rstrip("/")
+    params.setdefault("base_url", base)
+    params.setdefault("origin", base)
+    params.setdefault("referer", base + "/")
     req = _render(step.get("request") or {}, params)
-    base = str(req.get("base_url") or (getattr(ps, "base", "") if ps else "") or "").rstrip("/")
+    base = str(req.get("base_url") or params.get("base_url") or "").rstrip("/")
     url = str(req.get("url") or "")
     if url.startswith("/"):
         url = base + url
@@ -287,6 +311,17 @@ def _http_request(ps, step: dict, params: dict):
     method = (req.get("method") or "GET").upper()
     body = req.get("body")
     form = req.get("form")
+    form_file = _render(step.get("form_file") or req.get("form_file") or "", params)
+    if form_file:
+        try:
+            with open(os.path.expanduser(form_file), encoding="utf-8") as f:
+                form = json.load(f)
+        except (OSError, ValueError) as e:
+            raise FunctionError(f"表单文件不可读取或不是合法 JSON: {form_file} ({e})",
+                                function=str(step.get("atom", ""))) from e
+        if not isinstance(form, dict) or not form:
+            raise FunctionError(f"表单文件顶层必须是非空 JSON 对象: {form_file}",
+                                function=str(step.get("atom", "")))
     headers = {k: str(_render(v, params)) for k, v in (step.get("headers") or {}).items()}
     kwargs = {"headers": headers, "timeout": int(step.get("timeout", 30)),
               "max_body": int(step.get("max_body", 4_000_000)), "session": jar}
@@ -643,10 +678,37 @@ def _snapshot(ps, out_dir: str, page: int):
     return {"page": page, "screenshot": png, "dom": html, "url": ps.page.url}
 
 
+def _planned_write(spec: dict, params: dict, base_url: str = "") -> dict:
+    """写功能的统一 dry-run 结果：只渲染/展示计划，不执行任何原子步骤。"""
+    clean = {k: v for k, v in params.items() if k not in ("confirm", "base_url")}
+    requests = []
+    for step in spec.get("steps") or []:
+        req = _render(step.get("request") or {}, params)
+        if req:
+            requests.append({"atom": step.get("atom", ""),
+                             "method": str(req.get("method") or "GET").upper(),
+                             "url": str(req.get("url") or ""),
+                             "formFile": _render(step.get("form_file") or req.get("form_file") or "", params),
+                             "formKeys": sorted((req.get("form") or {}).keys()) if isinstance(req.get("form"), dict) else []})
+    output = spec.get("output") or {}
+    return {"id": spec.get("id"), "mode": spec.get("mode", ""), "system": spec.get("system", ""),
+            "page": spec.get("page"), "params": params,
+            "schema": {k: (v or {}).get("type", "") for k, v in (output.get("schema") or {}).items()},
+            "risk": spec.get("risk") or [], "limits": spec.get("limits") or {},
+            "data": {"items": []}, "channel": "planned", "planned": True,
+            "pagination": {"mode": "single", "page": 1, "pageSize": 0, "hasNext": False},
+            "fidelity": {"rowCount": 0, "truncated": False},
+            "preview": {"dryRun": True, "function": spec.get("id"),
+                        "baseUrl": base_url or params.get("base_url") or "",
+                        "requests": requests, "params": clean,
+                        "risk": spec.get("risk") or [], "limits": spec.get("limits") or {},
+                        "note": "未提交：确认目标与影响后加 --yes（或 --param confirm=true）才执行写操作"}}
+
+
 def run_page(function_id: str, params: dict | None = None, *, page: int = 1,
              page_size: int = 0, offset=None, include_raw=False, root=None,
              page_session: str = "", snapshot_dir: str = "", base_url: str = "",
-             env: str = "") -> dict:
+             env: str = "", confirmed: bool = False) -> dict:
     """执行一个功能的**单页**；可直接附着到已有 page 会话。"""
     spec = load(function_id, root)
     params = resolve_params(spec, params)
@@ -658,6 +720,10 @@ def run_page(function_id: str, params: dict | None = None, *, page: int = 1,
                             function=function_id)
     if not system or not page_name:
         raise FunctionError(f"功能 {function_id} 缺少 system/page", function=function_id)
+    if base_url:
+        params["base_url"] = base_url.rstrip("/")
+    if is_write(spec) and not (confirmed or params.get("confirm") is True):
+        return _planned_write(spec, params, base_url)
     paging = spec.get("pagination") or {}
     page_size = int(page_size or paging.get("page_size") or 10)
     if spec.get("impl"):
@@ -714,9 +780,13 @@ def _agg_key(item: dict, fields):
 def run_pages(function_id: str, params: dict | None = None, *, page_size: int = 0,
               pages: int = 1, all_pages: bool = False, max_pages: int = 5,
               include_raw=False, root=None, page_session: str = "",
-              snapshot_dir: str = "", base_url: str = "", env: str = "") -> dict:
+              snapshot_dir: str = "", base_url: str = "", env: str = "",
+              confirmed: bool = False) -> dict:
     """CLI 聚合层：串行翻页，拼接/去重/排序，返回一份 items 和聚合 fidelity。"""
     spec = load(function_id, root)
+    if is_write(spec) and (all_pages or int(pages or 1) > 1):
+        raise FunctionError(f"{function_id} 是写功能，limits.max_calls_per_run=1；一次只允许 --pages 1",
+                            function=function_id)
     paging = spec.get("pagination") or {}
     ps = int(page_size or paging.get("page_size") or 10)
     target = max(1, int(pages or 1))
@@ -732,7 +802,10 @@ def run_pages(function_id: str, params: dict | None = None, *, page_size: int = 
         single = run_page(function_id, params, page=page, page_size=ps,
                           offset=offset, include_raw=include_raw, root=root,
                           page_session=page_session,
-                          snapshot_dir=snapshot_dir, base_url=base_url, env=env)
+                          snapshot_dir=snapshot_dir, base_url=base_url, env=env,
+                          confirmed=confirmed)
+        if single.get("planned"):
+            return single
         if not extra:
             extra = {k: single.get(k) for k in ("channel", "fallbackReason", "impl") if single.get(k)}
         items = single["data"]["items"]

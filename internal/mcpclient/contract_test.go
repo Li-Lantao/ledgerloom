@@ -30,7 +30,8 @@ type contractManifest struct {
 
 func TestDomainExtensionContracts(t *testing.T) {
 	root, _ := filepath.Abs(filepath.Join("..", ".."))
-	want := map[string]int{"ledgerloom-http": 3, "ledgerloom-doc": 3, "ledgerloom-mysql-test": 1, "ledgerloom-page": 30, "ledgerloom-runtime-tools": 21}
+	want := map[string]int{"ledgerloom-http": 3, "ledgerloom-doc": 3, "ledgerloom-mysql-test": 1, "ledgerloom-page": 32, "ledgerloom-runtime-tools": 17}
+	wantVersion := map[string]string{"ledgerloom-page": "0.1.1", "ledgerloom-runtime-tools": "0.1.1"}
 	for id, count := range want {
 		mp, err := FindManifest(root, id)
 		if err != nil {
@@ -41,7 +42,11 @@ func TestDomainExtensionContracts(t *testing.T) {
 		if err := json.Unmarshal(raw, &m); err != nil {
 			t.Fatalf("%s manifest: %v", id, err)
 		}
-		if m.ID != id || m.Version != "1.0.0" || m.Runtime != "mcp" || m.Entrypoint.Transport != "stdio" || len(m.Entrypoint.Command) < 2 {
+		version := "0.1.1"
+		if v, ok := wantVersion[id]; ok {
+			version = v
+		}
+		if m.ID != id || m.Version != version || m.Runtime != "mcp" || m.Entrypoint.Transport != "stdio" || len(m.Entrypoint.Command) < 2 {
 			t.Fatalf("%s invalid identity/runtime/stdio", id)
 		}
 		seenTool, seenName, total := map[string]bool{}, map[string]bool{}, 0
@@ -62,7 +67,7 @@ func TestDomainExtensionContracts(t *testing.T) {
 				if id == "ledgerloom-http" && c.Name == "http.post" && c.Risk != "write" {
 					t.Fatalf("http.post risk=%s want write", c.Risk)
 				}
-				if id == "ledgerloom-page" && (c.Name == "page.read-table" || c.Name == "page.shot") && c.Risk != "read" {
+				if id == "ledgerloom-page" && (c.Name == "page.read-table" || c.Name == "page.shot" || c.Name == "page.capture" || c.Name == "page.annotate") && c.Risk != "read" {
 					t.Fatalf("%s risk=%s want read", c.Name, c.Risk)
 				}
 				_ = fam

@@ -120,7 +120,7 @@ func (a *App) usage() {
   lg project stats [选项]       维度统计（--by status|batch|domain）
   lg project find <路径> [--json]  由路径反查所属需求（文件取父目录）
   lg run <id> <task> [--yes] [--cmd CMD] [-- args...]  受管执行（留 manifest/日志）
-  lg workflow list|show|validate|render|start|finish|runs  工作流对象管理（prompt 为最佳形式；文档 ID 自动解析）
+  lg workflow.list|show|validate|check|render|fork|release|rollback|diff|upgrade|eval|lint  工作流对象管理（prompt 为最佳形式）
   lg --help                     帮助
 
 project list 选项:
@@ -158,7 +158,7 @@ project update 选项:
   --status S --owner O --priority P --add-domain D --remove-domain D --note N
 
 project link 选项:
-  --app X --page X --api X --table X --topic X --channel X（均可重复）
+  --app X --page X --api X --table X --topic X --ducc X（均可重复）
 
 project link-doc 选项:
   --kind K（必填） --title T（必填） --url U --local L --caption C --exported-at D
@@ -288,7 +288,7 @@ func (a *App) projectUsage() {
   lg project export [--format json|md|sqlite] [--out PATH]
   lg project add --title T [--batch MM] [--status S] [--owner O] [--path REL]
   lg project update <id> [--status S] [--owner O] [--priority P] [--add-domain D] [--remove-domain D] [--note N]
-  lg project link <id> [--app X] [--page X] [--api X] [--table X] [--topic X] [--channel X]
+  lg project link <id> [--app X] [--page X] [--api X] [--table X] [--topic X] [--ducc X]
   lg project link-doc <id> --kind K --title T [--url U] [--local L] [--caption C] [--exported-at D]
   lg project archive <id>
   lg project runs <id> [--limit N] [--json]
@@ -494,9 +494,6 @@ func (a *App) cmdProjectShow(args []string) int {
 	if *withContext {
 		return a.showContext(entry, meta)
 	}
-	if *withContext {
-		return a.showContext(entry, meta)
-	}
 	if *pathsOnly {
 		fmt.Fprintln(a.Stdout, entry.Dir)
 		fmt.Fprintln(a.Stdout, entry.MetaPath)
@@ -646,6 +643,17 @@ func (a *App) showContext(entry registry.Entry, m *contract.Meta) int {
 		}
 	}
 
+	if len(m.WorkflowBindings) > 0 {
+		fmt.Fprintln(a.Stdout, "\n工作流绑定:")
+		for _, wb := range m.WorkflowBindings {
+			role := wb.Role
+			if role == "" {
+				role = "primary"
+			}
+			fmt.Fprintf(a.Stdout, "  %-10s %s\n", role, wb.Workflow)
+		}
+	}
+
 	fmt.Fprintln(a.Stdout, "\n规范:")
 	for _, rel := range contextSpecs(a.workspacePath()) {
 		fmt.Fprintf(a.Stdout, "  %s\n", filepath.Join(a.workspacePath(), rel))
@@ -658,7 +666,7 @@ func (a *App) showContext(entry registry.Entry, m *contract.Meta) int {
 	fmt.Fprintf(a.Stdout, "\n入口:\n")
 	fmt.Fprintf(a.Stdout, "  lg run %s <task> -- …\n", m.ID)
 	fmt.Fprintf(a.Stdout, "  lg project docs %s --read README\n", m.ID)
-	fmt.Fprintf(a.Stdout, "  ledgerloom_runtime help <主题>\n")
+	fmt.Fprintf(a.Stdout, "  lg help / lg catalog.list --json\n")
 	return ExitOK
 }
 

@@ -8,12 +8,17 @@
     "测试物料",
     "执行记录/results",
     "执行记录/evidence",
-    "知识沉淀",
+    "知识库",
     "测试报告",
     "测试报告邮件"
   ],
   "default_workflows": [
     "qa.test-delivery-lifecycle"
   ],
-  "readme_template": "# {{title}}\n\n> 项目 ID：`{{id}}`｜类型：{{type}}（{{type_name}}）｜批次：{{batch}}｜状态：{{status}}｜负责人：{{owner}}\n> 由 `lg project add` 按外部 Project Profile `{{type}}` 生成；请补充概要、PRD 链接与测试进展。\n\n## 需求概要\n\n（待补充）\n\n## 关键链接\n\n- PRD：\n- JoySpace：\n\n## 测试进展\n\n- [ ] 用例设计\n- [ ] 执行留档\n- [ ] 测试报告\n"
+  "readme_template": "# {{title}}\n\n> 项目 ID：`{{id}}`｜类型：{{type}}（{{type_name}}）｜批次：{{batch}}｜状态：{{status}}｜负责人：{{owner}}\n> 由 `lg project add` 按外部 Project Profile `{{type}}` 生成；请补充概要、PRD 链接与测试进展。\n\n## 需求概要\n\n（待补充）\n\n## 关键链接\n\n- PRD：\n- JoySpace：\n\n## 目录约定\n\n- `知识库/`：项目专属知识（PRD 原文、走读、规则、专题调研）；跨项目共享手册仍放工作区根 `知识库/`。\n- `测试用例/`：用例与覆盖矩阵。\n- `测试物料/`：纯数据：测试数据、payload、母本、夹具、样例；不存放项目脚本。\n- `config/`（可选，有业务配置才建）：本需求环境/表/接口参数、默认值；凭据不入库。\n- `tools/`（可选，有代码才建）：项目自有校验器、薄编排、builder、回归测试；只调 `ledgerloom` 公开工具，不是平台 Tool 注册对象。\n- `workflows/`（可选，有本地 SOP 才建）：仅项目特有轻量 prompt；公共/可复用工作流放工作区库或 Workflow Pack。\n- `执行记录/`：按轮次保留 results/evidence/backups。\n- `测试报告/`、`测试报告邮件/`：正式交付与邮件产物；证据包展开目录为真源，ZIP 是派发件。\n\n## 测试进展\n\n- [ ] 用例设计\n- [ ] 执行留档\n- [ ] 测试报告\n",
+  "optional_directories": [
+    "config",
+    "tools",
+    "workflows"
+  ]
 }

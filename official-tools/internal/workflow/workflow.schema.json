@@ -188,14 +188,13 @@
           ],
           "additionalProperties": false,
           "properties": {
-            "kind": {
-              "enum": [
-                "command",
-                "tool",
-                "skill",
-                "workflow",
-                "ledgerloom"
-              ]
+        "kind": {
+          "enum": [
+            "command",
+            "tool",
+            "workflow",
+            "ledgerloom"
+          ]
             },
             "ref": {
               "type": "string",

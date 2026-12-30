@@ -227,7 +227,7 @@ func (a *App) printProductVersion() int {
 // tool contract and trusted extension manifests without starting Python.
 func (a *App) toolCatalog(args []string) int {
 	if len(args) == 0 {
-		return a.emitToolResult("catalog", false, nil, map[string]any{"kind": "usage", "message": "需要子命令 list|show|validate", "exit_code": ExitNotFound})
+		return a.emitToolResult("catalog", false, nil, map[string]any{"kind": "usage", "message": "需要子命令 groups|list|show|validate|export", "exit_code": ExitNotFound})
 	}
 	sub := args[0]
 	cmd := "catalog." + sub
@@ -240,6 +240,14 @@ func (a *App) toolCatalog(args []string) int {
 	case "validate":
 		return a.emitToolResult(cmd, true, map[string]any{"ok": true, "stats": map[string]any{"spec_commands": len(items)}}, nil)
 	case "list":
+		category, retired, code := catalogCategoryArg(args[1:], cmd, a)
+		if code != ExitOK {
+			return code
+		}
+		if retired {
+			return a.emitToolResult(cmd, false, nil, map[string]any{"kind": "invalid_arguments", "message": "skill-only catalog 已退役；Agent Skill 请用 external add skill 登记或用工作流的 execution.skill_refs 引用，受管执行请沉淀为 MCP 扩展/工作流", "exit_code": ExitNotFound})
+		}
+		_ = category
 		ids := make([]string, 0, len(items))
 		for id := range items {
 			ids = append(ids, id)
@@ -254,14 +262,126 @@ func (a *App) toolCatalog(args []string) int {
 		if len(args) != 2 {
 			return a.emitToolResult(cmd, false, nil, map[string]any{"kind": "usage", "message": "用法: catalog show <spec-id>", "exit_code": ExitNotFound})
 		}
+		if strings.HasPrefix(args[1], "skill-only/") {
+			return a.emitToolResult(cmd, false, nil, map[string]any{"kind": "not_found", "message": "skill-only catalog 已退役；请改用 external show <id> 或 execution.skill_refs", "exit_code": ExitNotFound})
+		}
 		it := items[args[1]]
 		if it == nil {
 			return a.emitToolResult(cmd, false, nil, map[string]any{"kind": "not_found", "message": "工具不存在: " + args[1], "exit_code": ExitNotFound})
 		}
 		return a.emitToolResult(cmd, true, it, nil)
+	case "groups":
+		category, retired, code := catalogCategoryArg(args[1:], cmd, a)
+		if code != ExitOK {
+			return code
+		}
+		if retired {
+			return a.emitToolResult(cmd, false, nil, map[string]any{"kind": "invalid_arguments", "message": "skill-only catalog 已退役；Agent Skill 请用 external add skill 登记或用工作流的 execution.skill_refs 引用", "exit_code": ExitNotFound})
+		}
+		groups := []map[string]any{}
+		if category == "" || category == "spec" {
+			counts := map[string]int{}
+			for id := range items {
+				group, _ := splitSpecID(id)
+				if group != "" {
+					counts[group]++
+				}
+			}
+			ids := make([]string, 0, len(counts))
+			for id := range counts {
+				ids = append(ids, id)
+			}
+			sort.Strings(ids)
+			for _, id := range ids {
+				groups = append(groups, map[string]any{
+					"id": id, "kind": "native-group", "category": "spec",
+					"name": id, "description": "LedgerLoom spec 工具组（Go NativeCatalog 汇总）",
+					"command_count": counts[id],
+				})
+			}
+		}
+		return a.emitToolResult(cmd, true, map[string]any{"count": len(groups), "items": groups}, nil)
+	case "export":
+		if len(args) > 1 && !(len(args) == 3 && args[1] == "--format" && args[2] == "mcp") && !(len(args) == 2 && args[1] == "--format=mcp") {
+			return a.emitToolResult(cmd, false, nil, map[string]any{"kind": "usage", "message": "用法: catalog.export [--format mcp]", "exit_code": ExitNotFound})
+		}
+		ids := make([]string, 0, len(items))
+		for id := range items {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		tools := make([]map[string]any, 0, len(ids))
+		for _, id := range ids {
+			it := items[id]
+			group, name := splitSpecID(id)
+			title := name
+			if title == "" {
+				title = id
+			}
+			risk := it.Risk
+			tools = append(tools, map[string]any{
+				"name":        name,
+				"title":       title,
+				"description": "",
+				"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}, "additionalProperties": true},
+				"annotations": map[string]any{
+					"title":           title,
+					"readOnlyHint":    risk == "read",
+					"destructiveHint": risk == "write" || risk == "execute" || risk == "unknown",
+					"idempotentHint":  risk == "read" || risk == "local",
+					"openWorldHint":   risk != "local",
+				},
+				"_meta": map[string]any{
+					"ledgerloom_runtime/id":           id,
+					"ledgerloom_runtime/group":        group,
+					"ledgerloom_runtime/family":       it.Family,
+					"ledgerloom_runtime/subcommand":   it.Subcommand,
+					"ledgerloom_runtime/risk":         risk,
+					"ledgerloom_runtime/spec_version": it.SpecVersion,
+					"ledgerloom_runtime/origin":       "extension",
+				},
+			})
+		}
+		return a.emitToolResult(cmd, true, map[string]any{"count": len(tools), "tools": tools}, nil)
 	default:
 		return a.emitToolResult(cmd, false, nil, map[string]any{"kind": "usage", "message": "未知 catalog 工具: " + sub, "exit_code": ExitNotFound})
 	}
+}
+
+// catalogCategoryArg 解析 catalog.groups/list 的 --category；skill-only 已退役，明确报错而不是静默返回空。
+func catalogCategoryArg(args []string, cmd string, a *App) (category string, retired bool, code int) {
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		switch {
+		case arg == "--category":
+			if i+1 >= len(args) {
+				return "", false, a.emitToolResult(cmd, false, nil, map[string]any{"kind": "usage", "message": "--category 缺少值（仅支持 spec）", "exit_code": ExitNotFound})
+			}
+			i++
+			category = args[i]
+		case strings.HasPrefix(arg, "--category="):
+			category = strings.TrimPrefix(arg, "--category=")
+		case arg == "--json":
+			// 官方 MCP 桥可能附带 --json；catalog 输出本身已是结果结构。
+		default:
+			return "", false, a.emitToolResult(cmd, false, nil, map[string]any{"kind": "usage", "message": "未知参数: " + arg + "；用法: catalog.groups/list [--category spec]", "exit_code": ExitNotFound})
+		}
+	}
+	if category == "skill-only" {
+		return category, true, ExitOK
+	}
+	if category != "" && category != "spec" {
+		return "", false, a.emitToolResult(cmd, false, nil, map[string]any{"kind": "invalid_arguments", "message": "--category 仅支持 spec；skill-only 已退役", "exit_code": ExitNotFound})
+	}
+	return category, false, ExitOK
+}
+
+func splitSpecID(id string) (group, name string) {
+	rest := strings.TrimPrefix(id, "spec/")
+	if i := strings.LastIndex(rest, "/"); i >= 0 {
+		return rest[:i], rest[i+1:]
+	}
+	return "", rest
 }
 
 // cmdDottedTool is the public unified CLI: ledgerloom <tool-id> [arguments].

@@ -112,7 +112,7 @@ def _artifacts(ev: Path) -> list[dict]:
 
 
 def infer_evidence_dir(script: Path) -> Path:
-    """projects/<批次>/<需求>/测试物料/tools/x.py → <需求>/var/runs/<stamp-x>/。"""
+    """projects/<批次>/<需求>/tools/x.py → <需求>/var/runs/<stamp-x>/。"""
     resolved = script.resolve()
     parts = resolved.parts
     if "projects" in parts:

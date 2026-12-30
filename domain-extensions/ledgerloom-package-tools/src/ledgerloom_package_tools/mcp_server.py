@@ -11,7 +11,7 @@ def main():
   try: req=json.loads(line)
   except ValueError: continue
   m=req.get('method'); rid=req.get('id')
-  if m=='initialize': send({'jsonrpc':'2.0','id':rid,'result':{'protocolVersion':'2025-06-18','capabilities':{'tools':{}},'serverInfo':{'name':'ledgerloom-package-tools','version':'1.0.0'}}})
+  if m=='initialize': send({'jsonrpc':'2.0','id':rid,'result':{'protocolVersion':'2025-06-18','capabilities':{'tools':{}},'serverInfo':{'name':'ledgerloom-package-tools','version':'0.1.1'}}})
   elif m=='notifications/initialized': continue
   elif m=='tools/list': send({'jsonrpc':'2.0','id':rid,'result':{'tools':[{'name':c['mcp_tool'],'description':c['summary'],'inputSchema':c['input_schema']} for c in TOOLS.values()]}})
   elif m=='tools/call':
@@ -22,7 +22,10 @@ def main():
    out=io.StringIO()
    with contextlib.redirect_stdout(out): rc=run([sub,*argv])
    try: env=json.loads(out.getvalue().strip())
-   except Exception: env={'ok':False,'error':{'message':out.getvalue()}}
-   send({'jsonrpc':'2.0','id':rid,'result':{'content':[{'type':'text','text':json.dumps(env,ensure_ascii=False)}],'structuredContent':{'exit_code':rc,'result':env},'isError':not env.get('ok',False)}})
+   except Exception: env={'ok':False,'error':{'kind':'package_error','message':out.getvalue().strip() or 'package command produced no JSON output'}}
+   failed=not env.get('ok',False)
+   # 失败时 content 保留完整信封供 Executor 提取 error.*；成功时 result 直接给 data，避免 data.data 双嵌套
+   payload=env if failed else env.get('data')
+   send({'jsonrpc':'2.0','id':rid,'result':{'content':[{'type':'text','text':json.dumps(env,ensure_ascii=False)}],'structuredContent':{'exit_code':rc,'result':payload},'isError':failed}})
   elif rid is not None: send({'jsonrpc':'2.0','id':rid,'error':{'code':-32601,'message':'method not found'}})
 if __name__=='__main__': main()

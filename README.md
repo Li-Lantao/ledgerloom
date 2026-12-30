@@ -1,6 +1,6 @@
 # LedgerLoom
 
-LedgerLoom 1.0.0 is a minimal Go Executor for invoking installed **MCP tool extensions** by dotted Tool ID, plus official tools and generic extensions.
+LedgerLoom 1.1.4 is a minimal Go Executor for invoking installed **MCP tool extensions** by dotted Tool ID, plus official tools and generic extensions.
 
 ## Architecture
 
@@ -13,6 +13,7 @@ ledgerloom (Executor: Bootstrap + extension discovery + MCP client)
 
 - Executor only links `internal/executor`, `internal/mcpclient`, `internal/version`.
 - `official-tools/` is an independent Go module and standalone MCP server binary.
+- The official MCP surface exposes 37 management tools across `project.*`, `workflow.*`, `catalog.*`, and `extension.list`, including `workflow.check-decomposition` for validating Skill graduation plans.
 - Tool and Workflow packages use the standard zip **LedgerLoom Package** format: `SKILL.md` + `package.json` + `checksums.json` + `workflows/` and/or `extensions/`.
 - `SKILL.md` is an optional Agent semantic entry; LedgerLoom does not automatically install itself into any Agent Skill registry. Open an Agent conversation in your `~/LedgerLoom` workspace directory, or explicitly opt into Agent Skill integration.
 

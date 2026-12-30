@@ -91,7 +91,7 @@ func (a *App) cmdProjectFind(args []string) int {
 		"规范/脚本分层规范.md",
 		"规范/测试工作流-总纲.md",
 	}
-	out["capability"] = "ledgerloom_runtime help <主题>（page/db/http/run/limits…）"
+	out["capability"] = "lg catalog.list --json（已安装 MCP 工具清单）"
 
 	if *asJSON {
 		return a.writeJSON(out)

@@ -10,7 +10,7 @@ import (
 // workflow.pack-list. Installation/removal is exclusively package.install/remove.
 func (a *App) cmdWorkflowPack(args []string) int {
 	if len(args) == 0 || args[0] != "list" {
-		fmt.Fprintln(a.Stderr, "用法: lg workflow pack list [--json]（只读；安装/卸载请使用 LedgerLoom Package 工具）")
+		fmt.Fprintln(a.Stderr, "用法: lg workflow.pack-list [--json]（只读；安装/卸载请使用 LedgerLoom Package 工具）")
 		return ExitNotFound
 	}
 	root := a.extensionVersionRoot()

@@ -16,7 +16,6 @@ var (
 	reRole       = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 	reSpecFamily = regexp.MustCompile(`^spec/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$`)
 	reSpecLeaf   = regexp.MustCompile(`^spec/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$`)
-	reSkillID    = regexp.MustCompile(`^skill-only/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$`)
 	reOperation  = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 )
 
@@ -415,14 +414,8 @@ func ResolveBindingsWithOptions(wf *Workflow, opts ValidateOptions) (map[string]
 			}
 			target = ref + "." + op
 		case "skill":
-			if op != "" {
-				add("invalid_binding", field+".operation", "skill 绑定不允许 operation")
-			}
-			if !reSkillID.MatchString(ref) {
-				add("invalid_binding", field+".ref", "必须为规范 skill-only 声明 ID，如 skill-only/<source>/<skill>")
-				continue
-			}
-			target = ref
+			add("binding_kind_retired", field+".kind", "skill-only 绑定已退役；Agent Skill 请用 execution.skill_refs 引用路径，需要受管执行时改走 MCP 扩展或工作流")
+			continue
 		case "ledgerloom":
 			if op != "" {
 				add("invalid_binding", field+".operation", "ledgerloom 绑定不允许 operation")
@@ -465,7 +458,7 @@ func ResolveBindingsWithOptions(wf *Workflow, opts ValidateOptions) (map[string]
 				continue
 			}
 			if sub.Scope == ScopePack {
-				add("workflow_template_not_forked", field, fmt.Sprintf("工作流绑定 %s 是扩展只读模板，不能直接调用；请先 lg workflow fork %s 到工作区", ref, ref))
+				add("workflow_template_not_forked", field, fmt.Sprintf("工作流绑定 %s 是扩展只读模板，不能直接调用；请先 lg workflow.fork %s 到工作区", ref, ref))
 				continue
 			}
 			if ver != "" && sub.Workflow.Version != ver {
@@ -486,7 +479,7 @@ func ResolveBindingsWithOptions(wf *Workflow, opts ValidateOptions) (map[string]
 			out[role] = ResolvedBinding{Kind: kind, Ref: ref, Version: ver, Resolved: target, Risk: risk}
 			continue
 		default:
-			add("invalid_binding", field+".kind", "必须为 command/tool/skill/workflow")
+			add("invalid_binding", field+".kind", "必须为 command/tool/workflow/ledgerloom")
 			continue
 		}
 		if opts.Catalog == nil && opts.Lookup == nil {
@@ -502,11 +495,7 @@ func ResolveBindingsWithOptions(wf *Workflow, opts ValidateOptions) (map[string]
 			}
 			continue
 		}
-		if kind == "skill" && info.Kind != "skill" {
-			add("binding_kind_mismatch", field, fmt.Sprintf("%s 不是 skill-only 声明（kind=%s）", target, info.Kind))
-			continue
-		}
-		if kind != "skill" && info.Kind != "command" {
+		if info.Kind != "command" {
 			add("binding_kind_mismatch", field, fmt.Sprintf("%s 不是 spec 叶子命令（kind=%s）", target, info.Kind))
 			continue
 		}
@@ -634,7 +623,7 @@ func validateDependencies(wf *Workflow, lookup func(string) (*CatalogInfo, error
 			issues = append(issues, Issue{Code: "invalid_dependency", Field: field, Message: "不能为空"})
 			continue
 		}
-		if !reSpecLeaf.MatchString(ref) && !reSkillID.MatchString(ref) {
+		if !reSpecLeaf.MatchString(ref) {
 			issues = append(issues, Issue{Code: "invalid_dependency", Field: field, Message: "必须为规范工具 ID"})
 			continue
 		}

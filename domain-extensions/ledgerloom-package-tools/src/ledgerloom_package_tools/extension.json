@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "id": "ledgerloom-package-tools",
   "name": "LedgerLoom Package Tools",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "runtime": "mcp",
   "entrypoint": {
     "transport": "stdio",
@@ -16,7 +16,7 @@
   },
   "families": {
     "package": {
-      "summary": "LedgerLoom Package 标准 zip 打包与机械安装",
+      "summary": "LedgerLoom Package 标准目录/zip 打包与机械安装",
       "commands": [
         {
           "name": "package.pack",

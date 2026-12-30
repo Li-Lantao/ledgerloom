@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "id": "ledgerloom-official-tools",
   "name": "LedgerLoom Official Tools",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "runtime": "mcp",
   "entrypoint": {
     "transport": "stdio",
@@ -86,7 +86,8 @@
                 "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
               }
             }
-          }
+          },
+          "help": "用法: lg project.create --title <title> --batch <YYYY-MM> [--type <profile>] [--owner <owner>] [--status <status>] [--path <rel-path>] [--no-sync] [--no-register] [--json]\n写操作：按 Project Type Profile 创建项目目录、meta、README 并刷新索引（等价于内核 project add）。执行前需用户授权。"
         },
         {
           "name": "project.update",
@@ -105,6 +106,234 @@
               }
             }
           }
+        },
+        {
+          "name": "project.import",
+          "mcp_tool": "project_import",
+          "risk": "write",
+          "summary": "导入未登记的需求目录并生成 meta.json",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.import [--batch YYYY-MM] [--dry-run] [--json]\n写操作：为未登记目录生成 meta.json 并刷新索引。"
+        },
+        {
+          "name": "project.sync",
+          "mcp_tool": "project_sync",
+          "risk": "write",
+          "summary": "重建需求索引并导出 requirements.json / INDEX.md",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.sync [--json]\n写操作：重建 SQLite 派生索引与快照导出；真源仍是 meta.json。"
+        },
+        {
+          "name": "project.check",
+          "mcp_tool": "project_check",
+          "risk": "read",
+          "summary": "校验 meta、路径、索引新鲜度与索引覆盖",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.check [--schema] [--strict-index] [--json]\n只读校验；不修改任何项目数据。"
+        },
+        {
+          "name": "project.export",
+          "mcp_tool": "project_export",
+          "risk": "write",
+          "summary": "导出 json/md/sqlite 索引快照",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.export [--format json|md|sqlite] [--out PATH] [--json]\n可指定本地输出文件，默认写标准输出。"
+        },
+        {
+          "name": "project.find",
+          "mcp_tool": "project_find",
+          "risk": "read",
+          "summary": "按路径反查所属需求",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.find <path> [--json]"
+        },
+        {
+          "name": "project.link",
+          "mcp_tool": "project_link",
+          "risk": "write",
+          "summary": "追加影响面关联",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.link <id> [--<kind> X ...] [--json]"
+        },
+        {
+          "name": "project.link-doc",
+          "mcp_tool": "project_link_doc",
+          "risk": "write",
+          "summary": "追加文档/图片条目",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.link-doc <id> --kind <kind> --title <title> [--url URL|--local PATH] [--json]"
+        },
+        {
+          "name": "project.archive",
+          "mcp_tool": "project_archive",
+          "risk": "write",
+          "summary": "归档需求（状态置 archived）",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.archive <id> [--json]"
+        },
+        {
+          "name": "project.runs",
+          "mcp_tool": "project_runs",
+          "risk": "read",
+          "summary": "列出需求的执行记录",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.runs <id> [--limit N] [--json]"
+        },
+        {
+          "name": "project.docs",
+          "mcp_tool": "project_docs",
+          "risk": "read",
+          "summary": "列出或读取需求文档",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.docs <id> [--kind K] [--read 选择器] [--paths] [--json]"
+        },
+        {
+          "name": "project.impact",
+          "mcp_tool": "project_impact",
+          "risk": "read",
+          "summary": "按影响面元素反查需求",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.impact [--app X|--page X|--api X|--table X|--topic X ...] [--json]"
+        },
+        {
+          "name": "project.stats",
+          "mcp_tool": "project_stats",
+          "risk": "read",
+          "summary": "按状态/批次/领域统计需求",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg project.stats [--by status|batch|domain] [--json]"
         },
         {
           "name": "workflow.list",
@@ -179,6 +408,82 @@
           }
         },
         {
+          "name": "workflow.check-decomposition",
+          "mcp_tool": "workflow_check_decomposition",
+          "risk": "read",
+          "summary": "校验 Skill 毕业拆分与交接计划",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg workflow.check-decomposition --file <decomposition-plan.json> [--json]\n只读校验 schema 与交接一致性：MCP 工具必须声明扩展交接、工作流必须声明 composition。"
+        },
+        {
+          "name": "workflow.render",
+          "mcp_tool": "workflow_render",
+          "risk": "read",
+          "summary": "渲染工作流 prompt、项目上下文与输入",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg workflow.render <workflow-id> [--project ID] [--input key=value ...] [--json]"
+        },
+        {
+          "name": "workflow.eval",
+          "mcp_tool": "workflow_eval",
+          "risk": "read",
+          "summary": "运行工作流声明的离线 eval",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg workflow.eval <workflow-id> [--json]"
+        },
+        {
+          "name": "workflow.lint",
+          "mcp_tool": "workflow_lint",
+          "risk": "read",
+          "summary": "执行工作流静态 lint",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
+              }
+            }
+          },
+          "help": "用法: lg workflow.lint [<workflow-id>] [--strict] [--json]"
+        },
+        {
           "name": "workflow.diff",
           "mcp_tool": "workflow_diff",
           "risk": "read",
@@ -212,7 +517,8 @@
                 "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
               }
             }
-          }
+          },
+          "help": "用法: lg workflow.pack-list [--json]\n只读列出已安装静态 Workflow Packs（workflow-pack.json 与 workflows 目录）；安装/移除请使用 package.* 工具。"
         },
         {
           "name": "workflow.fork",
@@ -290,7 +596,7 @@
           "name": "catalog.export",
           "mcp_tool": "catalog_export",
           "risk": "read",
-          "summary": "导出 MCP 兼容工具描述（tools/list 形状）",
+          "summary": "导出当前工具目录为 MCP tools/list 形状",
           "input_schema": {
             "type": "object",
             "properties": {
@@ -302,13 +608,14 @@
                 "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
               }
             }
-          }
+          },
+          "help": "用法: lg catalog.export [--format mcp] [--json]\n只读导出已加载工具目录的 MCP 描述。"
         },
         {
           "name": "catalog.groups",
           "mcp_tool": "catalog_groups",
           "risk": "read",
-          "summary": "列出根类别下的归属组（spec）或技能来源包（skill-only）",
+          "summary": "列出 spec 工具组（skill-only 已退役）",
           "input_schema": {
             "type": "object",
             "properties": {
@@ -320,13 +627,14 @@
                 "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
               }
             }
-          }
+          },
+          "help": "用法: lg catalog.groups [--category spec] [--json]\n只读列出已加载的 spec 工具组；skill-only catalog 已退役。"
         },
         {
           "name": "catalog.list",
           "mcp_tool": "catalog_list",
           "risk": "read",
-          "summary": "列出叶子命令（spec）或 skill 声明（skill-only）；支持 preset/标签/关键词过滤",
+          "summary": "列出已安装的 spec 工具条目",
           "input_schema": {
             "type": "object",
             "properties": {
@@ -338,13 +646,14 @@
                 "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
               }
             }
-          }
+          },
+          "help": "用法: lg catalog.list [--category spec] [--json]\n只读列出 spec 工具条目；skill-only catalog 已退役。"
         },
         {
           "name": "catalog.show",
           "mcp_tool": "catalog_show",
           "risk": "read",
-          "summary": "查看叶子命令（spec）或 skill 声明（skill-only）",
+          "summary": "查看单个 spec 工具条目",
           "input_schema": {
             "type": "object",
             "properties": {
@@ -356,13 +665,14 @@
                 "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
               }
             }
-          }
+          },
+          "help": "用法: lg catalog.show <spec-id> [--json]"
         },
         {
           "name": "catalog.validate",
           "mcp_tool": "catalog_validate",
           "risk": "read",
-          "summary": "校验归属组 manifest、扩展加载、命令族归属、标签与 skill-only 目录",
+          "summary": "加载并汇总当前 spec 工具目录",
           "input_schema": {
             "type": "object",
             "properties": {
@@ -374,7 +684,8 @@
                 "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
               }
             }
-          }
+          },
+          "help": "用法: lg catalog.validate [--json]\n只读汇总当前已加载的 spec 工具目录。"
         },
         {
           "name": "extension.list",
@@ -392,7 +703,8 @@
                 "description": "官方实现 CLI 参数数组（内部 MCP 桥）"
               }
             }
-          }
+          },
+          "help": "用法: lg extension.list\n只读列出已启用工具 Extension 与运行时诊断（内部调用 doctor --json 汇总）。"
         }
       ],
       "resource_rules": {}

@@ -5,7 +5,7 @@
 `requirement -> endpoints[]` 独立成 JSON，由 CLI 解析后把 base_url
 传给 PageSession/函数执行器。
 
-文件形状（建议放需求 `测试物料/config/endpoints.json`）：
+文件形状（建议放需求 `config/endpoints.json`）：
 
     {
       "schema_version": 1,

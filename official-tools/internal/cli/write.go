@@ -156,7 +156,7 @@ func (a *App) cmdProjectAdd(args []string) int {
 	}
 	dir := filepath.Join(a.workspacePath(), rel)
 	if _, err := os.Stat(dir); err == nil {
-		fmt.Fprintf(a.Stderr, "目录已存在：%s（存量目录请用 lg project import）\n", dir)
+		fmt.Fprintf(a.Stderr, "目录已存在：%s（不会覆盖；请换标题/批次或先确认存量目录后再登记）\n", dir)
 		return ExitInvalid
 	}
 

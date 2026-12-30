@@ -24,7 +24,7 @@ var initDirs = []string{
 
 const workspaceReadme = `# LedgerLoom 工作区（数据目录）
 
-> 这里是**数据**，不是源码仓。代码在 LedgerLoom 源码仓（` + "`py/ledgerloom_runtime`、`cmd/lg`" + `）。
+> 这里是**数据**，不是源码仓。代码在 LedgerLoom 源码仓（` + "`cmd/ledgerloom`、`official-tools/`" + `）。
 
 ## 目录
 
@@ -40,14 +40,14 @@ const workspaceReadme = `# LedgerLoom 工作区（数据目录）
 
 ## 常用
 
-` + "```bash\n" + `lg project types                    # 查看可用 Project Type Profiles 与默认类型
-lg project add --title <项目名> --batch 2026-12 [--type generic|qa-test|product-design|software-development]
-lg project list
-lg project show <id> --context      # 开工上下文：目录 / 文档绝对路径 / 规范 / 入口
-lg run <id> <task> -- …             # 受管执行，证据落 <项目>/var/runs/
-ledgerloom_runtime help                        # 执行面能力清单
+` + "```bash\n" + `lg project.types                    # 查看可用 Project Type Profiles 与默认类型
+lg project.create --title <项目名> --batch 2026-12 [--type generic|qa-test|product-design|software-development]
+lg project.list
+lg project.show <id> --context      # 开工上下文：目录 / 文档绝对路径 / 规范 / 入口
+lg catalog.list --json              # 当前已安装的 MCP 工具清单
+lg help                             # 入口与帮助
 ` + "```\n" + `
-索引 ` + "`INDEX.md`" + ` / ` + "`requirements.json`" + ` 由 ` + "`lg project sync`" + ` 生成，勿手改。
+索引 ` + "`INDEX.md`" + ` / ` + "`requirements.json`" + ` 由 ` + "`lg project.sync`" + ` 生成，勿手改。
 `
 
 const workspaceGitignore = `.DS_Store

@@ -70,7 +70,7 @@ func (a *App) cmdProjectExport(args []string) int {
 func (a *App) exportSQLite(out string) int {
 	src := a.ledgerloomDBPath()
 	if _, err := os.Stat(src); err != nil {
-		fmt.Fprintln(a.Stderr, "索引库不存在，先运行 `lg project sync`")
+		fmt.Fprintln(a.Stderr, "索引库不存在，请先用受支持的工具重建索引后再导出")
 		return ExitRuntime
 	}
 	if out == "-" {

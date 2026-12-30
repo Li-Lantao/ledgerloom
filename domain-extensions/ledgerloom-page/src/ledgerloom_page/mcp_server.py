@@ -13,7 +13,7 @@ def _argv(tool,args):
   if typ=='boolean':
    if v: out.append(flag)
   elif typ=='array':
-   for x in (v or []): out += [flag,str(x)]
+   for x in (v or []): out += [flag,json.dumps(x,ensure_ascii=False) if isinstance(x,(dict,list)) else str(x)]
   elif v is not None: out += [flag,str(v)]
  return out
 def _call(tool,args):
@@ -29,7 +29,8 @@ def _call(tool,args):
  except ValueError: parsed=None
  if parsed is None: return True,{'content':[{'type':'text','text':raw[:2000]}],'isError':True}
  failed=rc!=0 or parsed.get('ok') is False
- payload=parsed.get('data') if parsed.get('data') is not None else parsed
+ # 失败时保留完整信封（含 error），避免 data 非空时丢失错误
+ payload=parsed if failed else (parsed.get('data') if parsed.get('data') is not None else parsed)
  return failed,{'content':[{'type':'text','text':json.dumps(payload,ensure_ascii=False)}],'structuredContent':{'exit_code':rc,'result':payload},'isError':failed}
 def _send(obj): sys.stdout.write(json.dumps(obj,ensure_ascii=False)+'\n'); sys.stdout.flush()
 def main():
@@ -37,7 +38,7 @@ def main():
   try: req=json.loads(line)
   except ValueError: continue
   method=req.get('method'); rid=req.get('id')
-  if method=='initialize': _send({'jsonrpc':'2.0','id':rid,'result':{'protocolVersion':'2025-06-18','capabilities':{'tools':{}},'serverInfo':{'name':'ledgerloom-page','version':'1.0.0'}}})
+  if method=='initialize': _send({'jsonrpc':'2.0','id':rid,'result':{'protocolVersion':'2025-06-18','capabilities':{'tools':{}},'serverInfo':{'name':'ledgerloom-page','version':'0.1.1'}}})
   elif method=='notifications/initialized': continue
   elif method=='tools/call':
    params=req.get('params') or {}; tool=params.get('name','')

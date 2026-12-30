@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""catalog surface：根类别 / 归属组 / 命令族 / 子命令 / 叶子命令 / 标签 / skill-only 声明的只读发现与校验。"""
+"""catalog surface：spec 归属组 / 命令族 / 子命令 / 叶子命令 / 标签的只读发现与校验。"""
 from __future__ import annotations
 
 from cli import common
@@ -25,8 +25,6 @@ def run(a) -> int:
         items = registry.list_entries(
             category=getattr(a, "category", "") or "",
             group=getattr(a, "group_filter", "") or "",
-            skill_source=getattr(a, "skill_source", "") or "",
-            kind=getattr(a, "kind", "") or "",
             preset=getattr(a, "preset", "") or "",
             tags=tags,
             keyword=getattr(a, "keyword", "") or "",
@@ -35,7 +33,6 @@ def run(a) -> int:
         keyword = getattr(a, "keyword", "") or ""
         if keyword:
             data["keyword"] = keyword
-            data["modules"] = registry.lookup(keyword)["modules"]
         return common.emit(Result.completed(cmd, data=data), a)
     if a.cmd == "show":
         item, err = registry.show(a.id)

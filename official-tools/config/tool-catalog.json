@@ -4,7 +4,7 @@
   "name": "LedgerLoomKit 核心组",
   "description": "与具体企业平台无关的通用执行与治理能力。",
   "owner": "ledgerloom",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "spi_version": "1",
   "preset": true,
   "tags": {
@@ -22,22 +22,22 @@
         },
         {
           "name": "catalog.groups",
-          "summary": "列出根类别下的归属组（spec）或技能来源包（skill-only）",
+          "summary": "列出 spec 归属组",
           "risk": "read"
         },
         {
           "name": "catalog.list",
-          "summary": "列出叶子命令（spec）或 skill 声明（skill-only）；支持 preset/标签/关键词过滤",
+          "summary": "列出 spec 叶子命令；支持 preset/标签/关键词过滤",
           "risk": "read"
         },
         {
           "name": "catalog.show",
-          "summary": "查看叶子命令（spec）或 skill 声明（skill-only）",
+          "summary": "查看 spec 叶子命令",
           "risk": "read"
         },
         {
           "name": "catalog.validate",
-          "summary": "校验归属组 manifest、扩展加载、命令族归属、标签与 skill-only 目录",
+          "summary": "校验归属组 manifest、扩展加载、命令族归属与标签",
           "risk": "read"
         }
       ]

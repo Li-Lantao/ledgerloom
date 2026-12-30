@@ -1,6 +1,7 @@
 // Package profile loads external Project Type Profiles.
 // The binary knows only this generic schema; project-type names, directories,
-// README templates and recommended workflows are configuration data.
+// optional project-local directories, README templates and recommended workflows
+// are configuration data.
 package profile
 
 import (
@@ -19,14 +20,15 @@ var reID = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 // Profile describes one external project type.
 type Profile struct {
-	SchemaVersion    int      `json:"schema_version"`
-	ID               string   `json:"id"`
-	Name             string   `json:"name"`
-	Description      string   `json:"description,omitempty"`
-	Directories      []string `json:"directories,omitempty"`
-	DefaultWorkflows []string `json:"default_workflows,omitempty"`
-	ReadmeTemplate   string   `json:"readme_template"`
-	SourcePath       string   `json:"-"`
+	SchemaVersion       int      `json:"schema_version"`
+	ID                  string   `json:"id"`
+	Name                string   `json:"name"`
+	Description         string   `json:"description,omitempty"`
+	Directories         []string `json:"directories,omitempty"`
+	OptionalDirectories []string `json:"optional_directories,omitempty"`
+	DefaultWorkflows    []string `json:"default_workflows,omitempty"`
+	ReadmeTemplate      string   `json:"readme_template"`
+	SourcePath          string   `json:"-"`
 }
 
 // Defaults is optional workspace configuration for new/legacy projects without explicit type.
@@ -91,7 +93,7 @@ func validate(p *Profile, path string) error {
 	if strings.TrimSpace(p.ReadmeTemplate) == "" {
 		return fmt.Errorf("%s: 缺少 readme_template", path)
 	}
-	for _, d := range p.Directories {
+	for _, d := range append(append([]string{}, p.Directories...), p.OptionalDirectories...) {
 		clean := filepath.Clean(d)
 		if d == "" || filepath.IsAbs(d) || clean == ".." || strings.HasPrefix(clean, ".."+string(os.PathSeparator)) {
 			return fmt.Errorf("%s: 非法目录 %q（必须为项目内相对路径）", path, d)

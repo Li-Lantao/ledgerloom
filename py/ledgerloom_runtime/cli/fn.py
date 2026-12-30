@@ -54,6 +54,16 @@ def _emit_run(a, out: dict, warnings=None) -> int:
     if a.limit and a.limit > 0:
         items = items[:a.limit]
     fidelity = _fidelity(out, items, a.limit, fields)
+    if out.get("planned"):
+        data = {"items": items, "schema": schema, "fidelity": fidelity,
+                "dryRun": True, "function": out["id"],
+                "risk": out.get("risk") or [], "limits": out.get("limits") or [],
+                "preview": out.get("preview") or {}}
+        res = Result.planned(f"fn.{out['id']}", boundary="pageops.functions", data=data,
+                             request={"id": out["id"], "params": out.get("params") or {},
+                                      "confirmed": False},
+                             warnings=["dry-run：写功能未提交；确认目标与影响后加 --yes（或 --param confirm=true）"])
+        return common.emit(res, a)
     fmt = (a.format or "json").lower()
     if fmt == "jsonl":
         for item in items:
@@ -123,7 +133,8 @@ def run(a) -> int:
                     "pagination": spec.get("pagination") or {},
                     "aggregation": spec.get("aggregation") or {},
                     "limits": spec.get("limits") or {},
-                    "risk": spec.get("risk") or []}
+                    "risk": spec.get("risk") or [],
+                    "write": functions.is_write(spec)}
             return common.emit(Result.completed("fn.show", data=tree), a)
         if cmd == "run":
             base = ""
@@ -144,7 +155,8 @@ def run(a) -> int:
                 pages=a.pages, all_pages=a.all_pages, max_pages=a.max_pages,
                 include_raw=a.raw, page_session=getattr(a, "attach", "") or "",
                 snapshot_dir=getattr(a, "snapshot_dir", "") or "",
-                base_url=base, env=getattr(a, "env", "") or "")
+                base_url=base, env=getattr(a, "env", "") or "",
+                confirmed=bool(getattr(a, "yes", False)))
             return _emit_run(a, out, warnings=warns)
         raise ValueError(f"未知 fn 命令: {cmd}")
     except ValueError as e:

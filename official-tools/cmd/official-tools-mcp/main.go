@@ -1,5 +1,5 @@
 // official-tools-mcp is an independent official MCP stdio extension binary.
-// It links the official implementation directly in-process.
+// It links official implementation code directly (no ledgerloom kernel subprocess).
 package main
 
 import (
@@ -18,6 +18,7 @@ type command struct {
 	Name        string `json:"name"`
 	MCPTool     string `json:"mcp_tool"`
 	Summary     string `json:"summary"`
+	Help        string `json:"help,omitempty"`
 	InputSchema any    `json:"input_schema"`
 }
 type manifest struct {
@@ -61,6 +62,19 @@ func invoke(c command, args map[string]any) (bool, map[string]any) {
 			}
 		}
 	}
+	for _, a := range argv {
+		if a == "--help" || a == "-h" {
+			if strings.TrimSpace(c.Help) != "" {
+				help := strings.TrimSpace(c.Help)
+				return false, map[string]any{
+					"content":           []any{map[string]any{"type": "text", "text": help}},
+					"structuredContent": map[string]any{"exit_code": 0, "result": help},
+					"isError":           false,
+				}
+			}
+			break
+		}
+	}
 	if parts[0] == "project" || parts[0] == "workflow" {
 		has := false
 		for _, a := range argv {
@@ -74,7 +88,12 @@ func invoke(c command, args map[string]any) (bool, map[string]any) {
 	}
 	var out, errb bytes.Buffer
 	app := &cli.App{Stdout: &out, Stderr: &errb}
-	rc := app.Run(append([]string{parts[0], parts[1]}, argv...))
+	runArgs := append([]string{parts[0], parts[1]}, argv...)
+	if c.Name == "project.create" {
+		// project.create 已迁到 Go 原生 tool 路由（映射到内核 project add）
+		runArgs = append([]string{"tool", "project", "create"}, argv...)
+	}
+	rc := app.Run(runArgs)
 	raw := strings.TrimSpace(out.String())
 	var parsed any
 	if raw != "" {
@@ -132,7 +151,7 @@ func main() {
 		id, hasID := req["id"]
 		switch method {
 		case "initialize":
-			send(map[string]any{"jsonrpc": "2.0", "id": id, "result": map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]any{"name": "ledgerloom-official-tools", "version": "1.0.0"}}})
+			send(map[string]any{"jsonrpc": "2.0", "id": id, "result": map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]any{"name": "ledgerloom-official-tools", "version": "0.1.1"}}})
 		case "notifications/initialized":
 		case "tools/list":
 			list := []any{}

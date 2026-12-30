@@ -3,7 +3,8 @@
 
 Sources, lowest to highest precedence:
 1. built-in core manifest ``py/ledgerloom_runtime/config/extension.json``;
-2. installed wheels under ``extensions-site/`` located via dist-info RECORD;
+2. installed packages under ``extensions-site/`` (unpacked ``<package>/extension.json``
+   or legacy wheels located via dist-info RECORD);
 3. source-checkout tool packages under ``packages/*/src/*/extension.json``;
 4. explicit directories/files from ``LEDGERLOOM_EXTENSIONS_DIR``.
 
@@ -254,7 +255,7 @@ def _validate(data: dict, discovery: str) -> list[str]:
                 issues.append("auth_hooks 必须是 hook→MCP tool 名对象")
             else:
                 for hook, tool_name in hooks.items():
-                    if hook not in ("default_site", "sites", "cookie_header", "prepare_session", "login", "is_blocked"):
+                    if hook not in ("default_site", "sites", "cookie_header", "http_cookies", "prepare_session", "login", "is_blocked", "resolve"):
                         issues.append(f"auth_hooks 不支持 hook: {hook}")
                     if not isinstance(tool_name, str) or not tool_name:
                         issues.append(f"auth_hooks.{hook} 必须是非空 MCP tool 名")
@@ -340,7 +341,21 @@ def _installed_records() -> list[ExtensionRecord]:
             rec = _read_record(path, "installed", dist_name=dist.metadata.get("Name") or "")
             if rec is not None:
                 out.append(rec)
+    # LedgerLoom Package 安装器把扩展直接解包到 <version>/extensions-site/<pkg>/，
+    # 没有 dist-info。安装态 MCP 扩展进程内再次发现 auth hooks 时也必须能看到它们。
+    site = REPO_ROOT / "extensions-site"
+    if site.is_dir():
+        known = {rec.id for rec in out}
+        for path in sorted(site.glob("*/extension.json")):
+            if not path.is_file():
+                continue
+            rec = _read_record(path, "installed")
+            if rec is not None and rec.id not in known:
+                out.append(rec)
+                known.add(rec.id)
     return out
+
+
 def _dev_records() -> list[ExtensionRecord]:
     out: list[ExtensionRecord] = []
     pkgs = REPO_ROOT / "packages"

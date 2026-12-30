@@ -29,5 +29,5 @@ func validateReservedNamespace(res *Resolved) []Issue {
 	if p := res.Workflow.Provenance; p != nil && p.Origin == "workflow-pack-template" && reservedNamespaces[WorkflowNamespace(p.ForkedFrom)] {
 		return nil
 	}
-	return []Issue{{Code: "reserved_namespace", Field: "id", Message: "命名空间 " + ns + " 为官方治理Workflow Pack 模板保留；工作区自定义请使用自有前缀，或 lg workflow fork 官方模板"}}
+	return []Issue{{Code: "reserved_namespace", Field: "id", Message: "命名空间 " + ns + " 为官方治理Workflow Pack 模板保留；工作区自定义请使用自有前缀，或 lg workflow.fork 官方模板"}}
 }

@@ -86,6 +86,7 @@ def build_parser():
     p.add_argument("--env", default="", help="站点环境 profile 名（默认 prod）")
     p.add_argument("--snapshot-dir", dest="snapshot_dir", default="",
                    help="每页保存 screenshot/dom 的目录")
+    p.add_argument("--yes", action="store_true", help="确认执行 limits.write=true 的写功能（默认 dry-run，不发送）")
 
     # pool（跨进程调度池：排队 / 并发上限 / 限速 / 审计）
     pp = top.add_parser("pool", help="调度池：排队、并发上限、限速、审计")
@@ -196,7 +197,7 @@ def build_parser():
 
     # run（受管执行需求脚本：注入环境、留证据、可复跑）
     rn = top.add_parser("run", help="受管执行需求脚本：注入 LEDGERLOOM_PY_LIB/证据目录，落 manifest 与 stdout")
-    rn.add_argument("script", help="脚本路径（通常 <需求>/测试物料/tools/x.py）")
+    rn.add_argument("script", help="脚本路径（通常 <需求>/tools/x.py）")
     rn.add_argument("extra", nargs=argparse.REMAINDER, help="透传给脚本的参数（放在脚本路径之后）")
     rn.add_argument("--evidence-dir", dest="evidence_dir", default="", help="证据目录（默认按需求目录推断）")
     rn.add_argument("--timeout", type=int, default=900, help="超时秒数（默认 900）")
@@ -384,6 +385,27 @@ def build_parser():
     p.add_argument("--out-path", dest="out_path", required=True)
     p.add_argument("--full", action="store_true")
     p.add_argument("--evidence-dir", dest="evidence_dir", default="")
+    p = pgs.add_parser("capture", help="取证：按原文锚点截原始页面并输出几何/哈希元数据（不标注）")
+    p.add_argument("--session", required=True)
+    p.add_argument("--system", default="raw", help="page profile 系统（默认 raw）")
+    p.add_argument("--page", default="raw", help="page profile 页面（默认 raw）")
+    p.add_argument("--tab", type=int, default=None)
+    p.add_argument("--tab-url", dest="tab_url", default="")
+    p.add_argument("--env", default="")
+    p.add_argument("--out-dir", dest="out_dir", required=True, help="证据输出目录")
+    p.add_argument("--name", default="capture", help="证据名（文件名前缀，默认 capture）")
+    p.add_argument("--targets", action="append", default=[],
+                   help="JSON 对象 {id,text,clause?,occurrence?,padding?}；可重复")
+    p.add_argument("--targets-file", dest="targets_file", default="", help="目标数组 JSON 文件")
+    p.add_argument("--root-selector", dest="root_selector", default="", help="可选：正文根选择器（覆盖 profile）")
+    p.add_argument("--scroll-container", dest="scroll_container", default="", help="可选：内部滚动容器（覆盖 profile）")
+    p.add_argument("--ready-selector", dest="ready_selector", default="", help="可选：渲染就绪选择器（覆盖 profile）")
+    p.add_argument("--warmup", action="store_true", help="可选：有界滚动预热懒加载（覆盖 profile）")
+    p.add_argument("--timeout", type=int, default=30000, help="等待就绪的超时毫秒（默认 30000）")
+    p = pgs.add_parser("annotate", help="离线标注：在 page.capture 的 raw 副本上画框/ASCII 标签")
+    p.add_argument("--capture", required=True, help="page.capture 生成的 *-capture.json")
+    p.add_argument("--annotations", required=True, help="标注计划 JSON {schema_version:1,items:[...]}")
+    p.add_argument("--out-path", dest="out_path", required=True, help="标注 PNG 输出路径（不得覆盖 raw；不使用通用 JSON --out）")
 
     # mysql-test（MySQL 测试库只读直连；受保护密码，不内置业务坐标）
     mt = top.add_parser("mysql-test", help="MySQL 测试库只读直连（凭据走受保护文件/环境变量）")
@@ -421,22 +443,20 @@ def build_parser():
     exa.add_argument("--path", default="", help="Skill 目录或 SKILL.md 路径（支持单 Skill 或 skills/*/SKILL.md 包）")
     exa.add_argument("--force", action="store_true", help="更新同 id 的已登记入口")
 
-    # catalog（根类别 / 归属组 / 命令族 / 子命令 / 叶子命令 / 标签 / skill-only 声明注册表，只读）
-    cg = top.add_parser("catalog", help="注册表：根类别/归属组/命令族/子命令/标签/skill-only 声明（只读）")
+    # catalog（归属组 / 命令族 / 子命令 / 叶子命令 / 标签注册表，只读）
+    cg = top.add_parser("catalog", help="注册表：归属组/命令族/子命令/标签（只读）")
     cgs = cg.add_subparsers(dest="cmd", required=True)
-    cgp = cgs.add_parser("groups", help="列出根类别下的归属组（spec）或技能来源包（skill-only）")
-    cgp.add_argument("--category", choices=["spec", "skill-only"], default="")
-    cgl = cgs.add_parser("list", help="列出叶子命令（spec）或 skill 声明（skill-only）；支持 preset/标签/关键词过滤")
-    cgl.add_argument("--category", choices=["spec", "skill-only"], default="")
+    cgp = cgs.add_parser("groups", help="列出 spec 归属组")
+    cgp.add_argument("--category", choices=["spec"], default="")
+    cgl = cgs.add_parser("list", help="列出 spec 叶子命令；支持 preset/标签/关键词过滤")
+    cgl.add_argument("--category", choices=["spec"], default="")
     cgl.add_argument("--group", dest="group_filter", default="",
                      help="spec 归属组过滤（ledgerloom-official-tools 或已启用扩展包 ID）")
-    cgl.add_argument("--skill-source", dest="skill_source", default="", help="skill-only 技能来源包过滤")
-    cgl.add_argument("--kind", choices=["command", "skill"], default="")
     cgl.add_argument("--preset", choices=["true", "false"], default="")
     cgl.add_argument("--tag", action="append", default=[], help="k=v，可重复，如 risk=read")
     cgl.add_argument("--keyword", default="", help="按 ID/名称/摘要/标签关键词过滤")
-    cgs.add_parser("show", help="查看叶子命令（spec）或 skill 声明（skill-only）").add_argument("id")
-    cgs.add_parser("validate", help="校验归属组 manifest、扩展加载、命令族归属、标签与 skill-only 目录")
+    cgs.add_parser("show", help="查看 spec 叶子命令").add_argument("id")
+    cgs.add_parser("validate", help="校验归属组 manifest、扩展加载、命令族归属与标签")
     cge = cgs.add_parser("export", help="导出 MCP 兼容工具描述（tools/list 形状）")
     cge.add_argument("--format", choices=["mcp"], default="mcp", help=argparse.SUPPRESS)
 

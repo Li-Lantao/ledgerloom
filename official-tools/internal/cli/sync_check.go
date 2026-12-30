@@ -17,9 +17,9 @@ import (
 
 // metaTopKeys 是 meta.schema.json 允许的顶层键（additionalProperties=true，未知键只告警）。
 var metaTopKeys = map[string]struct{}{
-	"schema_version": {}, "id": {}, "title": {}, "batch": {}, "status": {},
+	"schema_version": {}, "id": {}, "title": {}, "type": {}, "batch": {}, "status": {},
 	"owner": {}, "domain": {}, "priority": {}, "path": {}, "impact": {},
-	"docs": {}, "entrypoints": {}, "delivery": {}, "extra": {},
+	"docs": {}, "entrypoints": {}, "delivery": {}, "extra": {}, "workflow_bindings": {},
 }
 
 func (a *App) ledgerloomDBPath() string {
@@ -48,7 +48,7 @@ func (a *App) syncIndex() int {
 		for _, p := range skipped {
 			fmt.Fprintf(a.Stderr, "❌ %v\n", p)
 		}
-		fmt.Fprintf(a.Stderr, "有 %d 个 meta 无效，已中止（先修 meta 或跑 lg project check）\n", len(skipped))
+		fmt.Fprintf(a.Stderr, "有 %d 个 meta 无效，已中止（请先修正 meta.json 后重试）\n", len(skipped))
 		return ExitInvalid
 	}
 
@@ -202,7 +202,7 @@ func (a *App) cmdProjectCheck(args []string) int {
 			fmt.Fprintln(a.Stdout, "ℹ️  索引覆盖不全只告警；用 --strict-index 视作失败")
 		}
 		if stale {
-			fmt.Fprintln(a.Stdout, "🔄 索引过期：运行 `lg project sync` 重建")
+			fmt.Fprintln(a.Stdout, "🔄 索引过期：请用受支持的工具重新生成索引/快照")
 		} else {
 			fmt.Fprintln(a.Stdout, "✅ 索引与 meta 一致")
 		}
